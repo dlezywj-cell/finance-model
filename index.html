@@ -98,6 +98,8 @@ thead th{
 }
 thead th:first-child{left:0;z-index:8;text-align:left;border-right:1px solid var(--line2)}
 thead th:not(:first-child){border-left:1px solid #f0f3f7}
+thead th.latest{background:#fff8e8;color:#8a5a00}
+thead th.latest::after{content:"最新";display:inline-block;margin-left:4px;padding:0 4px;border-radius:3px;background:#f3b23e;color:#fff;font-size:9.5px;font-weight:600;vertical-align:1px;letter-spacing:0}
 tbody td{padding:7px 10px;border-bottom:1px solid #f2f4f7;border-left:1px solid #f7f9fb;white-space:nowrap;text-align:right;font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums}
 tbody td:first-child{
   position:sticky;left:0;z-index:4;background:#fff;text-align:left;border-right:1px solid var(--line2);
@@ -228,6 +230,7 @@ tr.active td.rowlink::after{color:var(--blue)}
       <select id="rtype">
         <optgroup label="累计口径">
           <option value="A">仅年报</option>
+          <option value="AL">年报 + 最新季报</option>
           <option value="ALL">全部报告期</option>
           <option value="Q1">一季报</option>
           <option value="H1">半年报</option>
@@ -293,6 +296,8 @@ tr.active td.rowlink::after{color:var(--blue)}
     <li class="warnline">跨 2018 年年报比较需注意：新准则下研发费用自 2018 年起在利润表单列，此前计入管理费用。因此 2017 年及更早的「研发费用率」为 0、「管理费用率」已包含研发支出，两段口径不可直接对比。</li>
     <li class="warnline">单季口径为「本期累计 − 上一报告期累计」，所有比率用单季金额重新计算，收入 YoY 与归母净利润 YoY 也换成单季同比（由单季金额自算）。「全部单季」用同一套拆分逻辑，只是把 Q1–Q4 全部摊开列出，四个季度相加等于该年年报数。2002 年以前多数公司只披露年报与中报（一季报自 2002 年起强制披露、三季报更晚），因此 Q2 及 Q3、Q4 单季在早期无法拆分，该期会从表中略去而非显示为 0。</li>
     <li><code>归母净利润</code> 取利润表「归属于母公司股东的净利润」绝对额；<code>归母净利润 YoY</code> 与收入 YoY 同为同比口径，<b>上年同期为负（亏损）时以 |上年同期| 为分母</b>——正数代表减亏或扭亏、负数代表增亏，与东方财富接口算法一致（例：上年亏 4.52 亿、本期盈 20.59 亿 → +555.24%）。上年同期为 0 或无数据时显示「—」。</li>
+    <li class="warnline">「年报 + 最新季报」= 每年年报列，外加该股最新一期报告期单独成列（表头标「最新」）。最新一期数据尚未出年报，属累计口径，与年报列可比；若该股最新一期已是年报，则不再重复追加。</li>
+    <li>点击左侧任一科目名即可绘图，<b>可连续点击多个科目叠加对比</b>（再点一次取消，最多 6 个）。均为金额科目时全部画柱状图、共用同一坐标系并排；金额与比率混选时，金额走左轴柱状图、比率走右轴折线图。鼠标移到图上显示该报告期各序列的具体数值。</li>
   </ol>
 </div>
 
@@ -305,7 +310,7 @@ const SUG_TOKEN='D43BF722C8E33BDC906FB84D85E326E8';
 const NOW=new Date().getFullYear();
 // 颜色按输入顺序绑定到股票本身：第1只蓝、第2只橙、第3只紫，切换显示对象时不跳色
 const COLORS=['#007bff','#f59e0b','#8b5cf6'];
-let STATE={list:[],showWhich:0,cols:null,others:[],chartKey:null};
+let STATE={list:[],showWhich:0,cols:null,others:[],chartKeys:[]};
 
 /* ============ JSONP ============ */
 let seq=0;
@@ -405,7 +410,7 @@ const AMT_FIELDS=['TOTAL_OPERATE_INCOME','OPERATE_INCOME','OPERATE_COST','OPERAT
   'INCOME_TAX','NETPROFIT','MINORITY_INTEREST','PARENT_NETPROFIT','OPERATE_PROFIT',
   'TOTAL_OPERATE_INCOME_YOY'];
 
-const MODE_LABEL={A:'年报',ALL:'全部报告期（累计）',Q1:'一季报',H1:'半年报',Q3C:'三季报',
+const MODE_LABEL={A:'年报',AL:'年报 + 最新季报',ALL:'全部报告期（累计）',Q1:'一季报',H1:'半年报',Q3C:'三季报',
                   Q2:'Q2 单季',Q3:'Q3 单季',Q4:'Q4 单季',QS:'全部单季'};
 
 function pickAmts(rec){ const o={}; for(const k of AMT_FIELDS) o[k]=num(rec[k]); return o; }
@@ -485,7 +490,7 @@ function buildRows(rec,amt,opt){
 
   return {
     label:opt.label||periodLabel(rec), year:(rec.REPORT_DATE||'').slice(0,4),
-    raw:rec, single:!!opt.single,
+    raw:rec, single:!!opt.single, latest:!!opt.latest,
     v:{
       toi:TOI===null?null:TOI/1e8,
       yoy:('yoy' in opt)? opt.yoy : amt.TOTAL_OPERATE_INCOME_YOY,
@@ -512,6 +517,10 @@ function buildColumns(all,mode,idx){
       if(q===4) out.push(buildRows(rec,pickAmts(rec),{label:y+'A'}));
       continue;
     }
+    if(mode==='AL'){
+      if(q===4) out.push(buildRows(rec,pickAmts(rec),{label:y+'A'}));
+      continue;
+    }
     if(mode==='ALL'){
       out.push(buildRows(rec,pickAmts(rec),{label:periodLabel(rec)}));
       continue;
@@ -534,6 +543,14 @@ function buildColumns(all,mode,idx){
       }
     }
     out.push(buildRows(rec,sq.amt,{label:y+'Q'+q,yoy:yoy,pny:pny,single:true}));
+  }
+  // 年报 + 最新季报：把该股最新一期（若非年报）单独追加为一列，放在最前（接口本身为降序）
+  if(mode==='AL' && all.length){
+    const lr=all[0], lq=quarterOf(lr);
+    if(lq>0 && lq!==4){
+      const dup=out.some(function(c){ return c.raw && c.raw.REPORT_DATE===lr.REPORT_DATE; });
+      if(!dup) out.unshift(buildRows(lr,pickAmts(lr),{label:periodLabel(lr),latest:true}));
+    }
   }
   return out;
 }
@@ -627,7 +644,7 @@ function render(){
 
   const rows=ROWS.filter(r=> !(r.t==='amt' && !showAmt));
   let html='<thead><tr><th>科目</th>';
-  cols.forEach(c=>{ html+='<th>'+c.label+'</th>'; });
+  cols.forEach(c=>{ html+='<th'+(c.latest?' class="latest"':'')+'>'+c.label+'</th>'; });
   html+='</tr></thead><tbody>';
 
   rows.forEach(r=>{
@@ -641,7 +658,7 @@ function render(){
         if(v>mv){mv=v;maxIdx=i;} });
       if(!allNonNeg) maxIdx=-1;
     }
-    const cls = (r.key?'key' : (r.chk?'chkrow':'')) + (STATE.chartKey===r.k?' active':'');
+    const cls = (r.key?'key' : (r.chk?'chkrow':'')) + (STATE.chartKeys.indexOf(r.k)>=0?' active':'');
     html+='<tr class="'+cls+'"><td class="rowlink'+(r.ind?' ind':'')+'" data-k="'+r.k+'">'+r.n+(r.u?'<span class="unit">'+r.u+'</span>':'')+'</td>';
     cols.forEach((c,i)=>{
       const v=c.v[r.k];
@@ -663,7 +680,8 @@ function render(){
   let foot=document.getElementById('foot');
   if(!foot){ foot=document.createElement('div'); foot.id='foot'; document.getElementById('scroll').appendChild(foot); }
   foot.textContent='单位：金额亿元，比率为占营业总收入百分比 · '+MODE_LABEL[rtype]+' · 共 '+cols.length+' 个报告期'
-    +(cols.some(c=>c.single)?' · 单季值 = 本期累计 − 上期累计':'');
+    +(cols.some(c=>c.single)?' · 单季值 = 本期累计 − 上期累计':'')
+    +(cols.some(c=>c.latest)?' · 标「最新」一列为该股最新一期报告期（累计口径，尚未出年报）':'');
 
   // 元信息
   const last=curRaw[0];
@@ -691,115 +709,187 @@ function render(){
   document.getElementById('csv').disabled=false;
   document.getElementById('tsv').disabled=false;
 
-  // 图表跟随当前口径重绘；科目被隐藏或数据不足则关闭
-  if(STATE.chartKey){
-    if(rows.some(x=>x.k===STATE.chartKey)) drawChart(STATE.chartKey);
-    else closeChart();
+  // 图表跟随当前口径重绘；被隐藏或不存在的科目直接剔除
+  if(STATE.chartKeys.length){
+    STATE.chartKeys=STATE.chartKeys.filter(function(k){ return rows.some(function(x){ return x.k===k; }); });
+    if(STATE.chartKeys.length) drawChart(); else closeChart();
   }
 }
 const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 
 /* ============ 趋势图 ============ */
+// 科目调色板：多科目同图时按选中顺序取色（与标的配色分开：单科目时颜色仍代表标的）
+const SUBJ_COLORS=['#007bff','#f59e0b','#8b5cf6','#ec4899','#0d9488','#64748b'];
+const MAX_KEYS=6;
+const unitOf=t=> t==='amt'? '亿元' : (t==='pp'? 'pp' : '%');
+
 function closeChart(){
-  STATE.chartKey=null;
+  STATE.chartKeys=[];
   document.body.classList.remove('chart-open');
   const card=document.getElementById('chartCard');
   if(card) card.classList.remove('on');
   document.querySelectorAll('#tbl tr.active').forEach(function(tr){ tr.classList.remove('active'); });
 }
-
-function toggleChart(k){
-  if(STATE.chartKey===k){ closeChart(); return; }
-  STATE.chartKey=k;
+function paintActive(){
   document.querySelectorAll('#tbl tr.active').forEach(function(tr){ tr.classList.remove('active'); });
-  const cell=document.querySelector('#tbl td[data-k="'+k+'"]');
-  if(cell) cell.parentNode.classList.add('active');
-  drawChart(k);
+  STATE.chartKeys.forEach(function(k){
+    const cell=document.querySelector('#tbl td[data-k="'+k+'"]');
+    if(cell) cell.parentNode.classList.add('active');
+  });
+}
+function toggleChart(k){
+  const at=STATE.chartKeys.indexOf(k);
+  if(at>=0){
+    STATE.chartKeys.splice(at,1);
+  }else{
+    if(STATE.chartKeys.length>=MAX_KEYS){
+      const hint=document.getElementById('hint');
+      const keep=hint.textContent;
+      hint.textContent='一张图最多叠 '+MAX_KEYS+' 个科目，先取消一个再选';
+      clearTimeout(hint._t);
+      hint._t=setTimeout(function(){ hint.textContent=keep; },2600);
+      return;
+    }
+    STATE.chartKeys.push(k);
+  }
+  paintActive();
+  if(!STATE.chartKeys.length){ closeChart(); return; }
+  drawChart();
   const card=document.getElementById('chartCard');
   card.classList.add('on');
   document.body.classList.add('chart-open');
   setTimeout(function(){ card.scrollIntoView({behavior:'smooth',block:'nearest'}); },40);
 }
 
-function drawChart(k){
-  const row=ROWS.find(function(r){ return r.k===k; });
+// 刻度：1/2/2.5/5×10^n 步长，整数刻度
+function makeScale(pool,forceZero){
+  let mx=Math.max.apply(null,pool), mn=Math.min.apply(null,pool);
+  if(forceZero){ mn=Math.min(mn,0); mx=Math.max(mx,0); }
+  if(mx===mn){ const d=(Math.abs(mx)||1)*0.2; mx+=d; mn-=d; }
+  const rg=(mx-mn)||1;
+  const mag=Math.pow(10,Math.floor(Math.log10(rg/5)));
+  const nz=(rg/5)/mag;
+  const stp=(nz<=1?1:nz<=2?2:nz<=2.5?2.5:nz<=5?5:10)*mag;
+  return {lo:Math.floor(mn/stp)*stp, hi:Math.ceil(mx/stp)*stp, stp:stp,
+          dec:stp>=1?0:(stp>=0.1?1:2)};
+}
+function fmtTick(v,dec){
+  if(v===0) return '0';
+  if(Math.abs(v)>=10000) return (v/10000).toFixed(1)+'万';
+  return v.toFixed(dec);
+}
+
+function drawChart(){
   const cols=STATE.cols||[];
-  if(!row || !cols.length) return;
   const host=document.getElementById('chartBody');
   document.getElementById('chartCard').classList.add('on');
   document.body.classList.add('chart-open');
 
-  // 序列：当前展示的 + 其余对照（按报告期标签对齐，不做区间过滤）
-  const showS=STATE.list[Math.min(Math.max(STATE.showWhich,0), Math.max(0,STATE.list.length-1))]||{};
-  const curColor=showS.color||'#007bff';
-  const curName=(showS.meta&&showS.meta.SECURITY_NAME_ABBR)||'';
-  const vals=cols.map(function(c){ const v=c.v[k]; return (v===null||v===undefined||isNaN(v))?null:v; });
-  const series=[{name:curName, color:curColor, vals:vals}];
-  (STATE.others||[]).forEach(function(o){
-    const map={};
-    o.cols.forEach(function(c){ const v=c.v[k]; map[c.label]=(v===null||v===undefined||isNaN(v))?null:v; });
-    const vv=cols.map(function(c){ return Object.prototype.hasOwnProperty.call(map,c.label)? map[c.label] : null; });
-    if(vv.some(function(v){ return v!==null; })) series.push({name:o.name, color:o.color, vals:vv});
+  // 只保留仍然存在的科目行
+  STATE.chartKeys=STATE.chartKeys.filter(function(k){
+    return ROWS.some(function(r){ return r.k===k && !r.grp; });
   });
-  const multi=series.length>1;
+  const keys=STATE.chartKeys;
+  if(!keys.length || !cols.length){ closeChart(); return; }
 
-  document.getElementById('chartTitle').textContent=row.n;
-  document.getElementById('chartSub').textContent=
-    cols[0].label+' → '+cols[cols.length-1].label+' · '+cols.length+' 个报告期';
+  const showS=STATE.list[Math.min(Math.max(STATE.showWhich,0),Math.max(0,STATE.list.length-1))]||{};
+  const curName=(showS.meta&&showS.meta.SECURITY_NAME_ABBR)||'';
+  const curColor=showS.color||'#007bff';
+  const rowOf=function(k){ return ROWS.find(function(r){ return r.k===k; }); };
+  const colVals=function(cs,k){
+    return cs.map(function(c){ const v=c.v[k]; return (v===null||v===undefined||isNaN(v))?null:v; });
+  };
 
-  const isAmt=(row.t==='amt');
-  const unit=(row.t==='amt')? '亿元' : (row.t==='pp'? 'pp' : '%');
-  document.getElementById('chartTag').textContent=(isAmt?'柱状图 · ':'折线图 · ')+unit;
+  // 单科目 → 每只标的一条；多科目 → 只看当前标的，每个科目一条
+  const single=(keys.length===1);
+  const series=[];
+  if(single){
+    const k=keys[0], row=rowOf(k);
+    series.push({name:curName, label:row.n, color:curColor, kind:row.t, vals:colVals(cols,k)});
+    (STATE.others||[]).forEach(function(o){
+      const map={};
+      o.cols.forEach(function(c){ const v=c.v[k]; map[c.label]=(v===null||v===undefined||isNaN(v))?null:v; });
+      const vv=cols.map(function(c){ return Object.prototype.hasOwnProperty.call(map,c.label)? map[c.label] : null; });
+      if(vv.some(function(v){ return v!==null; }))
+        series.push({name:o.name, label:row.n, color:o.color, kind:row.t, vals:vv});
+    });
+  }else{
+    keys.forEach(function(k,i){
+      const row=rowOf(k);
+      series.push({name:row.n, label:row.n, color:SUBJ_COLORS[i%SUBJ_COLORS.length], kind:row.t, vals:colVals(cols,k)});
+    });
+  }
 
-  const lg=document.getElementById('chartLegend');
-  lg.innerHTML=multi
-    ? series.map(function(s){ return '<span><i style="background:'+s.color+'"></i>'+esc(s.name)+'</span>'; }).join('')
-    : '';
-  let pool=[];
-  series.forEach(function(s){ pool=pool.concat(s.vals.filter(function(v){ return v!==null; })); });
-  if(!pool.length){
-    host.innerHTML='<div style="padding:34px;text-align:center;color:#8a94a6;font-size:12.5px">该科目在所选区间内没有数据</div>';
+  const amts=series.filter(function(e){ return e.kind==='amt'; });
+  const pcts=series.filter(function(e){ return e.kind!=='amt'; });
+  const dual=amts.length>0 && pcts.length>0;   // 金额 + 比率 → 双坐标
+  const lineSet=dual? pcts : (amts.length? [] : pcts);
+
+  const poolOf=function(arr){
+    let p=[]; arr.forEach(function(e){ p=p.concat(e.vals.filter(function(v){ return v!==null; })); });
+    return p;
+  };
+  const poolL=poolOf(dual? amts : series);
+  const poolR=dual? poolOf(pcts) : [];
+  if(!poolL.length){
+    host.innerHTML='<div style="padding:34px;text-align:center;color:#8a94a6;font-size:12.5px">所选科目在该区间内没有数据</div>';
+    document.getElementById('chartTag').textContent='';
+    document.getElementById('chartLegend').innerHTML='';
     return;
   }
+  const scL=makeScale(poolL, amts.length>0);
+  const scR=dual? makeScale(poolR,false) : null;
+
+  // 标题 / 副标题 / 标签
+  document.getElementById('chartTitle').textContent=
+    single? series[0].label : keys.map(function(k){ return rowOf(k).n; }).join(' + ');
+  document.getElementById('chartSub').textContent=
+    cols[0].label+' → '+cols[cols.length-1].label+' · '+cols.length+' 个报告期'
+    + (single
+        ? (series.length>1? ' · '+series.length+' 只标的':'')
+        : ' · '+series.length+' 个科目 · '+(curName||'当前标的'));
+  document.getElementById('chartTag').textContent=
+    dual? ('柱+线 · 左轴 亿元 / 右轴 '+unitOf(pcts[0].kind))
+        : (amts.length? '柱状图 · 亿元' : '折线图 · '+unitOf(pcts[0].kind));
+
+  const lg=document.getElementById('chartLegend');
+  lg.innerHTML=series.length>1
+    ? series.map(function(s){
+        return '<span><i style="background:'+s.color+'"></i>'+esc(s.name)
+          +(single? '':'<em style="font-style:normal;color:#9aa6b8;margin-left:3px">'+(s.kind==='amt'?'柱':'线')+'</em>')+'</span>';
+      }).join('')
+    : '';
 
   const W=Math.max(360, host.clientWidth||760);
   const H=294;
-  const padL=56, padR=20, padT=26, padB=46;
+  const padL=56, padT=26, padB=46;
+  const padR=dual? 58 : 20;
   const iw=W-padL-padR, ih=H-padT-padB;
-
-  // 坐标范围：柱状图必须含 0 基线（柱长代表量级）；折线图只覆盖数据区间（看趋势）
-  let rawMx=Math.max.apply(null, pool), rawMn=Math.min.apply(null, pool);
-  if(isAmt){ rawMn=Math.min(rawMn,0); rawMx=Math.max(rawMx,0); }
-  if(rawMx===rawMn){ const d=(Math.abs(rawMx)||1)*0.2; rawMx+=d; rawMn-=d; }
-  const rg=(rawMx-rawMn)||1;
-  const mag=Math.pow(10,Math.floor(Math.log10(rg/5)));
-  const nz=(rg/5)/mag;
-  const stp=(nz<=1?1:nz<=2?2:nz<=2.5?2.5:nz<=5?5:10)*mag;
-  const mn = Math.floor(rawMn/stp)*stp;
-  const mx = Math.ceil(rawMx/stp)*stp;
-
-  const Y=function(v){ return padT + ih*(mx-v)/(mx-mn); };
   const step=iw/cols.length;
   const X=function(i){ return padL + step*(i+0.5); };
-  const y0=Y(0);
+  const YL=function(v){ return padT + ih*(scL.hi-v)/(scL.hi-scL.lo); };
+  const YR=scR? function(v){ return padT + ih*(scR.hi-v)/(scR.hi-scR.lo); } : null;
+  const y0=YL(0);
   const ESC=function(t){ return String(t).replace(/[&<>"]/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m];}); };
-  const dec = stp>=1 ? 0 : (stp>=0.1 ? 1 : 2);
-  const fmtTick=function(v){
-    if(v===0) return '0';
-    if(Math.abs(v)>=10000) return (v/10000).toFixed(1)+'万';
-    return v.toFixed(dec);
-  };
 
   let g='';
-  const nTick=Math.round((mx-mn)/stp);
-  for(let i=0;i<=nTick;i++){
-    const v=mn+stp*i;
-    const yy=Y(v);
+  // 左轴
+  const nTickL=Math.round((scL.hi-scL.lo)/scL.stp);
+  for(let i=0;i<=nTickL;i++){
+    const v=scL.lo+scL.stp*i, yy=YL(v);
     g+='<line x1="'+padL+'" y1="'+yy.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+yy.toFixed(1)+'" stroke="#f0f3f7" stroke-width="1"/>';
-    g+='<text x="'+(padL-9)+'" y="'+(yy+4).toFixed(1)+'" text-anchor="end" font-size="11" fill="#98a3b5">'+fmtTick(v)+'</text>';
+    g+='<text x="'+(padL-9)+'" y="'+(yy+4).toFixed(1)+'" text-anchor="end" font-size="11" fill="#98a3b5">'+fmtTick(v,scL.dec)+'</text>';
+  }
+  // 右轴
+  if(scR){
+    const nTickR=Math.round((scR.hi-scR.lo)/scR.stp);
+    for(let i=0;i<=nTickR;i++){
+      const v=scR.lo+scR.stp*i, yy=YR(v);
+      g+='<text x="'+(W-padR+9)+'" y="'+(yy+4).toFixed(1)+'" text-anchor="start" font-size="11" fill="#c08a3e">'+fmtTick(v,scR.dec)+'</text>';
+    }
   }
   g+='<line x1="'+padL+'" y1="'+(H-padB).toFixed(1)+'" x2="'+(W-padR)+'" y2="'+(H-padB).toFixed(1)+'" stroke="#e4e9f0" stroke-width="1"/>';
-  if(mn<0 && mx>0){
+  if(scL.lo<0 && scL.hi>0){
     g+='<line x1="'+padL+'" y1="'+y0.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+y0.toFixed(1)+'" stroke="#c8d2e0" stroke-width="1.1" stroke-dasharray="4 3"/>';
   }
 
@@ -809,51 +899,52 @@ function drawChart(k){
     g+='<text x="'+X(i).toFixed(1)+'" y="'+(H-15)+'" text-anchor="middle" font-size="11" fill="#8a94a6">'+ESC(c.label)+'</text>';
   });
 
-  if(isAmt){
+  // 柱（金额类）
+  if(amts.length){
     const gW=Math.min(92, step*0.66);
-    const cnt=series.length;
+    const cnt=amts.length;
     const gap=cnt>2? 2 : 3;
     const bW=cnt>1? Math.max(3,(gW-gap*(cnt-1))/cnt) : gW;
     cols.forEach(function(c,i){
-      const draw=function(v,color,dx,w){
-        if(v===null) return;
-        const yv=Y(v);
-        const top=Math.min(yv,y0), hgt=Math.max(1, Math.abs(yv-y0));
-        g+='<rect x="'+dx.toFixed(1)+'" y="'+top.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+hgt.toFixed(1)+'" rx="1.5" fill="'+color+'"/>';
-      };
-      if(cnt>1){
-        series.forEach(function(s,si){
-          draw(s.vals[i], s.color, X(i)-gW/2+si*(bW+gap), bW);
-        });
-      } else {
-        const v=vals[i];
-        draw(v, (v!==null&&v<0)?'#6bbf8f':curColor, X(i)-bW/2, bW);
-        if(step>=42 && v!==null){
-          const yv=Y(v), ly=(v>=0? yv-7 : yv+15);
+      amts.forEach(function(e,ei){
+        const v=e.vals[i]; if(v===null) return;
+        const yv=YL(v);
+        const top=Math.min(yv,y0), hgt=Math.max(1,Math.abs(yv-y0));
+        const dx = cnt>1? X(i)-gW/2+ei*(bW+gap) : X(i)-bW/2;
+        g+='<rect x="'+dx.toFixed(1)+'" y="'+top.toFixed(1)+'" width="'+bW.toFixed(1)+'" height="'+hgt.toFixed(1)+'" rx="1.5" fill="'+e.color+'"/>';
+      });
+      if(cnt===1 && series.length===1 && step>=42){
+        const v=amts[0].vals[i];
+        if(v!==null){
+          const yv=YL(v), ly=(v>=0? yv-7 : yv+15);
           g+='<text x="'+X(i).toFixed(1)+'" y="'+ly.toFixed(1)+'" text-anchor="middle" font-size="10.5" fill="#5b6a82">'+(Math.abs(v)>=100? v.toFixed(0) : v.toFixed(2))+'</text>';
         }
       }
     });
-  } else {
-    const line=function(vs,color,name){
+  }
+
+  // 折线（比率类；无金额时即全部）
+  if(lineSet.length){
+    const drawLine=function(e){
+      const Y=(dual? YR : YL);
       let d='', started=false;
-      vs.forEach(function(v,i){
+      e.vals.forEach(function(v,i){
         if(v===null){ started=false; return; }
         d+=(started?'L':'M')+X(i).toFixed(1)+','+Y(v).toFixed(1)+' ';
         started=true;
       });
       if(!d) return;
-      g+='<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
-      vs.forEach(function(v,i){
+      g+='<path d="'+d+'" fill="none" stroke="'+e.color+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+      e.vals.forEach(function(v,i){
         if(v===null) return;
-        g+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="3.4" fill="#fff" stroke="'+(multi?color:(v<0?'#dc3545':color))+'" stroke-width="1.8"/>';
+        g+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="3.4" fill="#fff" stroke="'+e.color+'" stroke-width="1.8"/>';
       });
     };
-    // 先画对照序列，当前序列最后画（压在最上层）
-    for(let i=series.length-1;i>=1;i--) line(series[i].vals, series[i].color, series[i].name);
-    line(vals, curColor, curName);
-    if(!multi && step>=46){
-      vals.forEach(function(v,i){
+    lineSet.filter(function(e){ return e!==series[0]; }).forEach(drawLine);
+    lineSet.filter(function(e){ return e===series[0]; }).forEach(drawLine);
+    if(lineSet.length===1 && step>=46){
+      const e=lineSet[0], Y=(dual? YR : YL);
+      e.vals.forEach(function(v,i){
         if(v===null) return;
         const ly=(v>=0? Y(v)-9 : Y(v)+16);
         g+='<text x="'+X(i).toFixed(1)+'" y="'+ly.toFixed(1)+'" text-anchor="middle" font-size="10.5" fill="#5b6a82">'+v.toFixed(2)+'</text>';
@@ -861,11 +952,12 @@ function drawChart(k){
     }
   }
 
-  // ---- 悬停交互层：列底色带 + 竖向参考线 + 焦点圆点 + 跟随提示 ----
+  // ---- 悬停层 ----
   const band='<rect id="cband" x="0" y="'+padT+'" width="'+step.toFixed(1)+'" height="'+ih.toFixed(1)+'" fill="#e9f1ff" opacity="0"/>';
   const guide='<line id="cguide" x1="0" y1="'+padT+'" x2="0" y2="'+(H-padB)+'" stroke="#b9c8dd" stroke-width="1" stroke-dasharray="3 3" opacity="0"/>';
-  const dotSvg=function(color){ return '<circle r="0" fill="#fff" stroke="'+color+'" stroke-width="2.2"/>'; };
-  const dots='<g id="cdots" pointer-events="none">'+series.map(function(s){ return dotSvg(s.color); }).join('')+'</g>';
+  const dots='<g id="cdots" pointer-events="none">'
+    + lineSet.map(function(e){ return '<circle r="0" fill="#fff" stroke="'+e.color+'" stroke-width="2.2"/>'; }).join('')
+    + '</g>';
   const hit='<rect id="chit" x="'+padL+'" y="'+padT+'" width="'+iw.toFixed(1)+'" height="'+ih.toFixed(1)+'" fill="#fff" fill-opacity="0" pointer-events="all" class="ctip-hit"/>';
 
   host.innerHTML='<div class="ctip" id="ctip"></div>'
@@ -875,9 +967,9 @@ function drawChart(k){
   const svgEl=host.querySelector('svg'), tipEl=host.querySelector('#ctip'),
         bandEl=host.querySelector('#cband'), guideEl=host.querySelector('#cguide'),
         hitEl=host.querySelector('#chit'), dotEls=host.querySelectorAll('#cdots circle');
-  const fmtVal=function(v){
+  const fmtVal=function(e,v){
     if(v===null||v===undefined||isNaN(v)) return '—';
-    return isAmt? v.toFixed(2)+' 亿元' : z(v).toFixed(2)+unit;
+    return e.kind==='amt'? v.toFixed(2)+' 亿元' : z(v).toFixed(2)+unitOf(e.kind);
   };
   function hideTip(){
     if(tipEl) tipEl.classList.remove('on');
@@ -885,11 +977,11 @@ function drawChart(k){
     guideEl.setAttribute('opacity','0');
     Array.prototype.forEach.call(dotEls,function(d){ d.setAttribute('r','0'); });
   }
-  function hoverAt(e){
+  function hoverAt(ev){
     const rc=svgEl.getBoundingClientRect();
     if(!rc.width||!rc.height) return;
     const kx=W/rc.width;
-    const mx=(e.clientX-rc.left)*kx, my=(e.clientY-rc.top)*(H/rc.height);
+    const mx=(ev.clientX-rc.left)*kx;
     const i=Math.floor((mx-padL)/step);
     if(i<0||i>=cols.length){ hideTip(); return; }
     const cx=X(i);
@@ -900,27 +992,24 @@ function drawChart(k){
     guideEl.setAttribute('x2',cx.toFixed(1));
     guideEl.setAttribute('opacity','1');
     let di=0;
-    const putDot=function(v){
+    lineSet.forEach(function(e){
       const el=dotEls[di++]; if(!el) return;
+      const v=e.vals[i];
       if(v===null||v===undefined||isNaN(v)){ el.setAttribute('r','0'); return; }
+      const Y=(dual? YR : YL);
       el.setAttribute('cx',cx.toFixed(1));
       el.setAttribute('cy',Y(v).toFixed(1));
       el.setAttribute('r','4.6');
-    };
-    if(!isAmt){                                  // 柱状图由列底色带指示，不需要焦点圆点
-      series.forEach(function(s){ putDot(s.vals[i]); });
-    }
-
+    });
     let t='<div class="ctip-h">'+ESC(cols[i].label)+'</div>';
-    series.forEach(function(s){
-      t+='<div class="ctip-r"><i style="background:'+s.color+'"></i><span class="n">'+ESC(s.name)+'</span><span class="v">'+fmtVal(s.vals[i])+'</span></div>';
+    series.forEach(function(e){
+      t+='<div class="ctip-r"><i style="background:'+e.color+'"></i><span class="n">'+ESC(e.name)+'</span><span class="v">'+fmtVal(e,e.vals[i])+'</span></div>';
     });
     tipEl.innerHTML=t;
     tipEl.classList.add('on');
 
-    // 定位：换算成相对 #chartBody 的 CSS 像素，贴边时自动翻到另一侧
     const ox=svgEl.offsetLeft||0, oy=svgEl.offsetTop||0;
-    const mxCss=ox+(e.clientX-rc.left), myCss=oy+(e.clientY-rc.top);
+    const myCss=oy+(ev.clientY-rc.top);
     const cxCss=ox+cx/kx;
     const tw=tipEl.offsetWidth, th=tipEl.offsetHeight;
     let left=cxCss+14;
@@ -946,7 +1035,7 @@ document.getElementById('chartClose').onclick=closeChart;
 let rzTimer=null;
 window.addEventListener('resize',function(){
   clearTimeout(rzTimer);
-  rzTimer=setTimeout(function(){ if(STATE.chartKey) drawChart(STATE.chartKey); },180);
+  rzTimer=setTimeout(function(){ if(STATE.chartKeys.length) drawChart(); },180);
 });
 
 
