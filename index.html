@@ -124,7 +124,7 @@ td.max{font-weight:700;color:#12365f}
 tfoot td{padding:8px 10px;font-size:11.5px;color:var(--txt3);background:#fcfcfd;border-top:1px solid var(--line)}
 
 /* 趋势图 */
-body.chart-open .scroll{max-height:calc(100vh - 600px);min-height:200px}
+body.chart-open .scroll{max-height:calc(100vh - 780px);min-height:180px}
 body.chart-open #foot{display:none}
 @media (max-width:760px){body.chart-open .scroll{max-height:none;min-height:0}}
 .chart-card{background:var(--card);border-radius:10px;box-shadow:0 2px 5px rgba(0,0,0,.05);margin-top:14px;overflow:hidden;display:none}
@@ -761,14 +761,15 @@ function toggleChart(k){
   setTimeout(function(){ card.scrollIntoView({behavior:'smooth',block:'nearest'}); },40);
 }
 
-// 刻度：1/2/2.5/5×10^n 步长，整数刻度
-function makeScale(pool,forceZero){
+// 刻度：1/2/2.5/5×10^n 步长，整数刻度；ticks=目标刻度段数（图越高要求越密）
+function makeScale(pool,forceZero,ticks){
+  const T=ticks||5;
   let mx=Math.max.apply(null,pool), mn=Math.min.apply(null,pool);
   if(forceZero){ mn=Math.min(mn,0); mx=Math.max(mx,0); }
   if(mx===mn){ const d=(Math.abs(mx)||1)*0.2; mx+=d; mn-=d; }
   const rg=(mx-mn)||1;
-  const mag=Math.pow(10,Math.floor(Math.log10(rg/5)));
-  const nz=(rg/5)/mag;
+  const mag=Math.pow(10,Math.floor(Math.log10(rg/T)));
+  const nz=(rg/T)/mag;
   const stp=(nz<=1?1:nz<=2?2:nz<=2.5?2.5:nz<=5?5:10)*mag;
   return {lo:Math.floor(mn/stp)*stp, hi:Math.ceil(mx/stp)*stp, stp:stp,
           dec:stp>=1?0:(stp>=0.1?1:2)};
@@ -853,8 +854,12 @@ function drawChart(){
     document.getElementById('chartLegend').innerHTML='';
     return;
   }
-  const scL=makeScale(poolL, amts.length>0);
-  const scR=dual? makeScale(poolR,false) : null;
+  // 画布尺寸：高度跟宽度成比例，宽屏下不再被压扁；窄屏保底 340
+  const W=Math.max(360, host.clientWidth||760);
+  const H=Math.round(Math.min(560, Math.max(340, W*0.40)));
+  const tall=H>=460;
+  const scL=makeScale(poolL, amts.length>0, tall?6:5);
+  const scR=dual? makeScale(poolR,false, tall?6:5) : null;
 
   // 标题 / 副标题 / 标签
   document.getElementById('chartTitle').textContent=
@@ -876,8 +881,6 @@ function drawChart(){
       }).join('')
     : '';
 
-  const W=Math.max(360, host.clientWidth||760);
-  const H=294;
   const padL=56, padT=26, padB=46;
   const padR=dual? 58 : 20;
   const iw=W-padL-padR, ih=H-padT-padB;
@@ -917,7 +920,7 @@ function drawChart(){
 
   // 柱（金额类）
   if(amts.length){
-    const gW=Math.min(92, step*0.66);
+    const gW=Math.min(104, step*0.62);
     const cnt=amts.length;
     const gap=cnt>2? 2 : 3;
     const bW=cnt>1? Math.max(3,(gW-gap*(cnt-1))/cnt) : gW;
