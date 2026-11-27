@@ -140,7 +140,20 @@ tfoot td{padding:8px 10px;font-size:11.5px;color:var(--txt3);background:#fcfcfd;
 #tbl2 thead th{height:34px;padding:6px 8px;text-align:center;font-size:12px}
 #tbl2 thead th:first-child{text-align:left}
 #tbl2 thead th.bamt{border-left:1px solid #e3e9f1}
-#tbl2 thead th.bpct{color:#7c8798;font-weight:500;font-size:11px}
+#tbl2 td .pvs{display:block;font-size:10.5px;color:#a2acbc;font-weight:400;line-height:1.2;margin-top:1px}
+#tbl2 tr.sum td .pvs,#tbl2 tr.tot td .pvs{color:#8b98ac}
+.kpi-card{background:var(--card);border-radius:10px;box-shadow:0 2px 5px rgba(0,0,0,.05);margin-top:14px;padding:13px 16px 10px}
+.kpi-hd{font-size:13.5px;font-weight:600;color:#1c2430;margin-bottom:8px}
+.kpi-hd span{font-size:11.5px;color:var(--txt3);font-weight:400;margin-left:8px}
+.kpi-row{display:flex;gap:20px;align-items:flex-start;padding:9px 0;border-top:1px dashed var(--line)}
+.kpi-row:first-of-type{border-top:0}
+.kpi-name{flex:0 0 200px;width:200px;font-size:13px;color:#12365f;font-weight:600;padding-top:5px}
+.kpi-name small{display:block;font-size:11px;color:var(--txt3);font-weight:400;margin-top:2px;line-height:1.35}
+.kpi-vals{display:flex;gap:8px;flex-wrap:wrap}
+.kpi-v{min-width:88px;padding:4px 9px 5px;border-radius:6px;background:#f6f9fd;border:1px solid #eaf0f8}
+.kpi-v em{display:block;font-style:normal;font-size:10px;color:#aab4c3;letter-spacing:.2px}
+.kpi-v b{display:block;font-size:14px;color:#0f3f78;font-weight:650;font-family:var(--mono);line-height:1.35}
+.kpi-v span{display:block;font-size:10.5px;color:#8a94a6;font-family:var(--mono)}
 #tbl2 tbody td{padding:6px 8px}
 #tbl2 tr.sec td{background:#eef2f8 !important;color:#2c3a52;font-weight:650;font-size:12px;letter-spacing:.5px}
 #tbl2 tr.sum td{background:#f7f9fc;font-weight:600;color:#20324d}
@@ -327,6 +340,7 @@ tr.active td.rowlink::after{color:var(--blue)}
     <div id="msg2" style="display:none"></div>
     <div class="scroll" id="scroll2" style="display:none"><table id="tbl2"></table></div>
   </div>
+  <div id="kpiBox"></div>
   <div id="foot2"></div>
 </div>
 
@@ -354,11 +368,12 @@ tr.active td.rowlink::after{color:var(--blue)}
   <h3>资产负债表口径</h3>
   <ol>
     <li>报告期与利润表完全联动：同一只标的、同一组年份区间与报告期。资产负债表是<b>时点余额</b>，不存在「本期累计 − 上期累计」，因此选到单季口径（Q2/Q3/Q4/全部单季）时自动退化为对应报告期时点（Q2→半年报、Q3→三季报、Q4→年报），页脚会注明。</li>
-    <li><code>百分比</code>＝该项 ÷ <code>资产总计</code>；同一报告期并排给出金额（亿元）与百分比两列。</li>
+    <li><code>百分比</code>＝该项 ÷ <code>资产总计</code>。每个报告期只占一列，<b>金额（亿元）在上、百分比以浅灰小字排在其下方</b>；导出 CSV 时仍拆成金额、百分比两列，便于在表格里单独计算。</li>
     <li>默认<b>只列示占比 ≥ 5% 的科目</b>（任一期达标即整行保留，便于横向比较）；<code>资产总计 / 负债合计 / 所有者权益合计 / 负债和所有者权益总计</code> 等合计行始终显示。勾选「显示全部科目」可展开全部明细。</li>
     <li><code>其他（轧差）</code>＝该组合计 − 已列明细之和，仅在差额超过 0.05 亿元时出现，用于保证明细与合计对得上；金融类报表东财未单独提供的科目（如保险合同准备金）会汇总在此行。</li>
     <li><code>现金及现金等价物</code>＝货币资金 + 交易性金融资产（含以公允价值计量且其变动计入当期损益的金融资产），属分析口径的「广义现金」，与现金流量表末尾的「现金及现金等价物余额」不完全等同。</li>
     <li><code>营运资本</code>＝流动资产合计 − 流动负债合计。为负说明短期负债超过短期可变现资产，靠长期资金或经营现金流周转。</li>
+    <li class="warnline">这两个指标<b>不受 5% 过滤影响，也不参与涨跌判断</b>，单独放在表格下方「关键指标」卡片里，按报告期横向排列，金额与占比同时给出，滚动表格时始终可见。</li>
     <li>银行、证券、保险的报表科目与制造业完全不同（不区分流动/非流动），页面按东财对应报表取数并单独排序，此时<code>营运资本</code>不适用、不列示；银行报表无「货币资金」科目，<code>现金及现金等价物</code>同样不适用。</li>
     <li>「减：库存股」按减项列示（表中显示为负数）；科目中文名按东方财富字段映射，如与报表原文有出入以报表为准。</li>
   </ol>
@@ -774,9 +789,12 @@ const BS_ROWS_GEN=[
 
   {sum:'TOTAL_LIAB_EQUITY', n:'负债和所有者权益总计', tot:1},
 
-  {sec:'四 · 关键指标'},
-  {calc:'CASH', n:'现金及现金等价物', always:1, kpi:1, note:'货币资金 + 交易性金融资产'},
-  {calc:'WC', n:'营运资本', always:1, kpi:1, note:'流动资产合计 − 流动负债合计'}
+];
+
+// 关键指标：单独成块放在表外，不参与 5% 过滤
+const BS_KPI=[
+  {calc:'CASH', n:'现金及现金等价物', note:'货币资金 + 交易性金融资产'},
+  {calc:'WC',   n:'营运资本',         note:'流动资产合计 − 流动负债合计'}
 ];
 
 // 金融业（银行/证券/保险）不区分流动与非流动，科目顺序按金融报表习惯单独排
@@ -859,9 +877,6 @@ const BS_ROWS_FIN=[
   {sum:'TOTAL_EQUITY', n:'所有者权益合计'},
   {sum:'TOTAL_LIAB_EQUITY', n:'负债和所有者权益总计', tot:1},
 
-  {sec:'四 · 关键指标'},
-  {calc:'CASH', n:'现金及现金等价物', always:1, kpi:1},
-  {calc:'WC', n:'营运资本', always:1, kpi:1}
 ];
 
 // 给金融清单的行补上所属分组（锚点之后的行自动归属该组）
@@ -1083,7 +1098,7 @@ function renderBS(){
   const n=STATE.list.length;
   if(!n){
     box.style.display='block'; box.className=''; box.textContent='请先在上方输入股票代码或名称，点「提取」。';
-    scroll.style.display='none'; foot.textContent='';
+    scroll.style.display='none'; foot.textContent=''; document.getElementById('kpiBox').innerHTML='';
     return;
   }
   const show=Math.min(Math.max(STATE.showWhich,0), n-1);
@@ -1092,7 +1107,7 @@ function renderBS(){
     box.style.display='block'; box.className='error';
     box.textContent='「'+((cur.meta&&cur.meta.SECURITY_NAME_ABBR)||'该标的')+'」没有取到资产负债表数据'
       +(cur.bs&&cur.bs.kind? '（报表类型：'+cur.bs.kind+'）':'')+'，可能是接口未提供该报表。';
-    scroll.style.display='none'; foot.textContent='';
+    scroll.style.display='none'; foot.textContent=''; document.getElementById('kpiBox').innerHTML='';
     return;
   }
 
@@ -1108,12 +1123,12 @@ function renderBS(){
   if(!cols.length){
     box.style.display='block'; box.className='error';
     box.textContent='「'+MODE_LABEL[rawMode]+'」在 '+from+'–'+to+' 年没有可用资产负债表报告期，请放宽年份范围或换口径。';
-    scroll.style.display='none'; foot.textContent='';
+    scroll.style.display='none'; foot.textContent=''; document.getElementById('kpiBox').innerHTML='';
     return;
   }
   box.style.display='none'; scroll.style.display='block';
 
-  const NCOL=1+cols.length*2;
+  const NCOL=1+cols.length;
   const ROWSBS=(cur.bs.kind && cur.bs.kind!=='通用') ? BS_ROWS_FIN : BS_ROWS_GEN;
   // 同时生成导出用的二维表
   const sheet=[['科目']];
@@ -1146,17 +1161,19 @@ function renderBS(){
   const fmtA=v=> (v===null||v===undefined||isNaN(v))? '—' : v.toFixed(2);
   const fmtP=v=> (v===null||v===undefined||isNaN(v))? '—' : (Math.abs(v)<0.005?0:v).toFixed(2)+'%';
 
-  // 表头单行：每个报告期两列（金额 / 占比），单行才能保证滚动时表头吸附
+  // 表头单行：每个报告期一列（金额在上、占比小字在下）
   let html='<thead><tr><th>科目</th>';
   cols.forEach(function(c){
-    html+='<th class="bamt'+(c.latest?' latest':'')+'">'+c.label+'</th><th class="bpct">占比</th>';
+    html+='<th class="bamt'+(c.latest?' latest':'')+'">'+c.label+'</th>';
   });
   html+='</tr></thead><tbody>';
 
   function cellsFor(vals,cls){
     let s='';
     vals.forEach(function(it){
-      s+='<td class="'+(cls||'')+'">'+fmtA(it.v)+'</td><td class="pv '+(cls||'')+'">'+fmtP(it.p)+'</td>';
+      s+='<td class="'+(cls||'')+'">'+fmtA(it.v)
+        +(it.p===null? '' : '<span class="pvs">'+fmtP(it.p)+'</span>')
+        +'</td>';
     });
     return s;
   }
@@ -1210,6 +1227,23 @@ function renderBS(){
   const tbl=document.getElementById('tbl2');
   tbl.innerHTML=html;
   STATE.bsSheet=sheet;
+
+  // 关键指标：表外单独成块，始终可见，不受 5% 过滤与表格滚动影响
+  let kpi='', anyKpi=false;
+  BS_KPI.forEach(function(k){
+    const vals=cols.map(function(c){ const v=bsCell(c.rec,k); return {v:v, p:pctOf(v,c.rec)}; });
+    if(!vals.some(function(it){ return it.v!==null; })) return;
+    anyKpi=true;
+    kpi+='<div class="kpi-row"><div class="kpi-name">'+k.n+'<small>'+k.note+'</small></div><div class="kpi-vals">';
+    vals.forEach(function(it,i){
+      kpi+='<div class="kpi-v"><em>'+cols[i].label+'</em><b>'+(it.v===null?'—':it.v.toFixed(2))+'</b>'
+        +'<span>'+(it.p===null?'—':it.p.toFixed(2)+'%')+'</span></div>';
+    });
+    kpi+='</div></div>';
+  });
+  document.getElementById('kpiBox').innerHTML= anyKpi
+    ? '<div class="kpi-card"><div class="kpi-hd">关键指标<span>金额单位亿元 · 下方小字为占总资产比例</span></div>'+kpi+'</div>'
+    : '';
   paintMeta(cur, cols, MODE_LABEL[rawMode], {fin:(cur.bs.kind&&cur.bs.kind!=='通用')?cur.bs.kind:''});
 
   const mapped=(rawMode!==mode);
