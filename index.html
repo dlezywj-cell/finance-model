@@ -142,18 +142,25 @@ tfoot td{padding:8px 10px;font-size:11.5px;color:var(--txt3);background:#fcfcfd;
 #tbl2 thead th.bamt{border-left:1px solid #e3e9f1}
 #tbl2 td .pvs{display:block;font-size:10.5px;color:#a2acbc;font-weight:400;line-height:1.2;margin-top:1px}
 #tbl2 tr.sum td .pvs,#tbl2 tr.tot td .pvs{color:#8b98ac}
-.kpi-card{background:var(--card);border-radius:10px;box-shadow:0 2px 5px rgba(0,0,0,.05);margin-top:14px;padding:13px 16px 10px}
-.kpi-hd{font-size:13.5px;font-weight:600;color:#1c2430;margin-bottom:8px}
+.kpi-card{background:var(--card);border-radius:10px;box-shadow:0 2px 5px rgba(0,0,0,.05);margin-top:14px;padding:12px 0 10px}
+.kpi-hd{font-size:13.5px;font-weight:600;color:#1c2430;margin:0 8px 9px}
 .kpi-hd span{font-size:11.5px;color:var(--txt3);font-weight:400;margin-left:8px}
-.kpi-row{display:flex;gap:20px;align-items:flex-start;padding:9px 0;border-top:1px dashed var(--line)}
-.kpi-row:first-of-type{border-top:0}
-.kpi-name{flex:0 0 200px;width:200px;font-size:13px;color:#12365f;font-weight:600;padding-top:5px}
-.kpi-name small{display:block;font-size:11px;color:var(--txt3);font-weight:400;margin-top:2px;line-height:1.35}
-.kpi-vals{display:flex;gap:8px;flex-wrap:wrap}
-.kpi-v{min-width:88px;padding:4px 9px 5px;border-radius:6px;background:#f6f9fd;border:1px solid #eaf0f8}
-.kpi-v em{display:block;font-style:normal;font-size:10px;color:#aab4c3;letter-spacing:.2px}
-.kpi-v b{display:block;font-size:14px;color:#0f3f78;font-weight:650;font-family:var(--mono);line-height:1.35}
-.kpi-v span{display:block;font-size:10.5px;color:#8a94a6;font-family:var(--mono)}
+#kpiScroll{overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}
+#kpiScroll::-webkit-scrollbar{height:0;display:none}
+.kpi-grid{display:block}
+.kg-row{display:grid;align-items:stretch;border-top:1px solid #f2f4f7}
+.kg-row:first-child{border-top:0}
+.kg-name{
+  position:sticky;left:0;z-index:2;background:var(--card);padding:7px 8px;
+  font-size:12.5px;color:#12365f;font-weight:600;border-right:1px solid var(--line2);
+}
+.kg-name small{display:block;font-size:11px;color:var(--txt3);font-weight:400;margin-top:2px;line-height:1.4}
+.kg-c{
+  padding:6px 8px;text-align:right;font-family:var(--mono);font-size:12.5px;font-weight:650;
+  color:#12365f;font-variant-numeric:tabular-nums;border-left:1px solid #f7f9fb;white-space:nowrap;
+}
+.kg-c span{display:block;font-weight:400;font-size:10.5px;color:#a2acbc;line-height:1.2;margin-top:1px}
+.kg-c.na{color:#c3cbd8;font-weight:400}
 #tbl2 tbody td{padding:6px 8px}
 #tbl2 tr.sec td{background:#eef2f8 !important;color:#2c3a52;font-weight:650;font-size:12px;letter-spacing:.5px}
 #tbl2 tr.sum td{background:#f7f9fc;font-weight:600;color:#20324d}
@@ -373,7 +380,7 @@ tr.active td.rowlink::after{color:var(--blue)}
     <li><code>其他（轧差）</code>＝该组合计 − 已列明细之和，仅在差额超过 0.05 亿元时出现，用于保证明细与合计对得上；金融类报表东财未单独提供的科目（如保险合同准备金）会汇总在此行。</li>
     <li><code>现金及现金等价物</code>＝货币资金 + 交易性金融资产（含以公允价值计量且其变动计入当期损益的金融资产），属分析口径的「广义现金」，与现金流量表末尾的「现金及现金等价物余额」不完全等同。</li>
     <li><code>营运资本</code>＝流动资产合计 − 流动负债合计。为负说明短期负债超过短期可变现资产，靠长期资金或经营现金流周转。</li>
-    <li class="warnline">这两个指标<b>不受 5% 过滤影响，也不参与涨跌判断</b>，单独放在表格下方「关键指标」卡片里，按报告期横向排列，金额与占比同时给出，滚动表格时始终可见。</li>
+    <li class="warnline">这两个指标<b>不受 5% 过滤影响，也不参与涨跌判断</b>，单独放在表格下方「关键指标」块里，<b>列宽按上方表头逐列对齐</b>（横向滚动时同步位移、首列同样固定），金额与占比同时给出。</li>
     <li>银行、证券、保险的报表科目与制造业完全不同（不区分流动/非流动），页面按东财对应报表取数并单独排序，此时<code>营运资本</code>不适用、不列示；银行报表无「货币资金」科目，<code>现金及现金等价物</code>同样不适用。</li>
     <li>「减：库存股」按减项列示（表中显示为负数）；科目中文名按东方财富字段映射，如与报表原文有出入以报表为准。</li>
   </ol>
@@ -1092,6 +1099,40 @@ function ensureBS(){
 }
 
 const BS_GROUPS=['CA','NCA','CL','NCL','E','FINA','FINL','FINE'];
+
+// 关键指标块的列宽不写死：按主表表头实测宽度逐列赋值，保证每一格正对上方同名报告期
+function syncKpiCols(){
+  const tbl=document.getElementById('tbl2'), grid=document.getElementById('kpiGrid');
+  if(!tbl||!grid) return;
+  const ths=[].slice.call(tbl.querySelectorAll('thead th'));
+  if(ths.length<2) return;
+  const ws=ths.map(function(t){ return Math.round(t.getBoundingClientRect().width*100)/100; });
+  const total=ws.reduce(function(a,b){ return a+b; },0);
+  if(!(total>0)) return;
+  const tpl=ws.map(function(w){ return w+'px'; }).join(' ');
+  const rows=grid.querySelectorAll('.kg-row');
+  for(let i=0;i<rows.length;i++) rows[i].style.gridTemplateColumns=tpl;
+  grid.style.width=Math.round(total)+'px';
+  const sc=document.getElementById('kpiScroll'), src=document.getElementById('scroll2');
+  if(sc&&src) sc.scrollLeft=src.scrollLeft;
+}
+(function bindKpiSync(){
+  const src=document.getElementById('scroll2');
+  if(src) src.addEventListener('scroll', function(){
+    const k=document.getElementById('kpiScroll'); if(k) k.scrollLeft=this.scrollLeft;
+  });
+  // 反向同步：直接横向拖关键指标块时，主表跟着走
+  const kb=document.getElementById('kpiScroll');
+  if(kb) kb.addEventListener('scroll', function(){
+    const s=document.getElementById('scroll2');
+    if(s && Math.abs(s.scrollLeft-this.scrollLeft)>1) s.scrollLeft=this.scrollLeft;
+  });
+  let rt=null;
+  window.addEventListener('resize', function(){
+    if(STATE.tab!=='bs') return;
+    clearTimeout(rt); rt=setTimeout(syncKpiCols,120);
+  });
+})();
 function renderBS(){
   const box=document.getElementById('msg2'), scroll=document.getElementById('scroll2'),
         foot=document.getElementById('foot2');
@@ -1229,21 +1270,24 @@ function renderBS(){
   STATE.bsSheet=sheet;
 
   // 关键指标：表外单独成块，始终可见，不受 5% 过滤与表格滚动影响
+  // 列宽不写死，渲染后按主表表头实测宽度逐列对齐（见 syncKpiCols）
   let kpi='', anyKpi=false;
   BS_KPI.forEach(function(k){
     const vals=cols.map(function(c){ const v=bsCell(c.rec,k); return {v:v, p:pctOf(v,c.rec)}; });
     if(!vals.some(function(it){ return it.v!==null; })) return;
     anyKpi=true;
-    kpi+='<div class="kpi-row"><div class="kpi-name">'+k.n+'<small>'+k.note+'</small></div><div class="kpi-vals">';
-    vals.forEach(function(it,i){
-      kpi+='<div class="kpi-v"><em>'+cols[i].label+'</em><b>'+(it.v===null?'—':it.v.toFixed(2))+'</b>'
+    kpi+='<div class="kg-row"><div class="kg-name">'+k.n+'<small>'+k.note+'</small></div>';
+    vals.forEach(function(it){
+      kpi+='<div class="kg-c'+(it.v===null?' na':'')+'">'+(it.v===null?'—':it.v.toFixed(2))
         +'<span>'+(it.p===null?'—':it.p.toFixed(2)+'%')+'</span></div>';
     });
-    kpi+='</div></div>';
+    kpi+='</div>';
   });
   document.getElementById('kpiBox').innerHTML= anyKpi
-    ? '<div class="kpi-card"><div class="kpi-hd">关键指标<span>金额单位亿元 · 下方小字为占总资产比例</span></div>'+kpi+'</div>'
+    ? '<div class="kpi-card"><div class="kpi-hd">关键指标<span>金额单位亿元 · 下方小字为占总资产比例</span></div>'
+      +'<div id="kpiScroll"><div class="kpi-grid" id="kpiGrid">'+kpi+'</div></div></div>'
     : '';
+  syncKpiCols();
   paintMeta(cur, cols, MODE_LABEL[rawMode], {fin:(cur.bs.kind&&cur.bs.kind!=='通用')?cur.bs.kind:''});
 
   const mapped=(rawMode!==mode);
