@@ -89,7 +89,9 @@ table{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px}
 table.fixed{table-layout:fixed}
 table.fixed thead th:first-child,table.fixed tbody td:first-child{width:300px}
 table.fixed thead th:not(:first-child){min-width:0}
-#foot{margin-top:9px;font-size:11.5px;color:#8a94a6;text-align:right}
+#foot,#foot2{margin-top:9px;font-size:11.5px;color:#8a94a6;text-align:right}
+#foot2{text-align:left;line-height:1.6}
+td.rowsub{padding-left:20px !important;color:#7b8698 !important;font-family:inherit !important;font-size:12px}
 @media (max-width:760px){table.fixed thead th:first-child,table.fixed tbody td:first-child{width:170px}}
 thead th{
   position:sticky;top:0;z-index:6;background:#f8fafc;color:#41506b;font-weight:600;
@@ -122,6 +124,33 @@ td.max{font-weight:700;color:#12365f}
 .ind{padding-left:20px !important;color:#5b6a82 !important}
 .unit{font-size:11px;color:var(--txt3);font-weight:400;margin-left:4px;font-family:inherit}
 tfoot td{padding:8px 10px;font-size:11.5px;color:var(--txt3);background:#fcfcfd;border-top:1px solid var(--line)}
+
+/* 页签 */
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tab{
+  appearance:none;padding:7px 18px;border-radius:8px;border:1px solid var(--line2);background:#fff;
+  color:#41506b;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;transition:.15s;
+}
+.tab:hover{border-color:#c3d4ea;color:var(--blue-d)}
+.tab.on{background:var(--blue);border-color:var(--blue);color:#fff}
+
+/* 资产负债表 */
+.bstools{display:flex;align-items:center;gap:14px;justify-content:space-between;padding:9px 14px;border-bottom:1px solid var(--line);background:#fbfcfe}
+.bstip{font-size:11.5px;color:var(--txt3)}
+#tbl2 thead th{height:34px;padding:6px 8px;text-align:center;font-size:12px}
+#tbl2 thead th:first-child{text-align:left}
+#tbl2 thead th.bamt{border-left:1px solid #e3e9f1}
+#tbl2 thead th.bpct{color:#7c8798;font-weight:500;font-size:11px}
+#tbl2 tbody td{padding:6px 8px}
+#tbl2 tr.sec td{background:#eef2f8 !important;color:#2c3a52;font-weight:650;font-size:12px;letter-spacing:.5px}
+#tbl2 tr.sum td{background:#f7f9fc;font-weight:600;color:#20324d}
+#tbl2 tr.tot td{background:#eaf1fa !important;font-weight:700;color:#12365f}
+#tbl2 td.gap{color:#8a94a6;font-style:normal}
+#tbl2 td.pv{color:#6c7a90}
+#tbl2 tr.sum td.pv,#tbl2 tr.tot td.pv{color:#4a5b74}
+#tbl2 td.kpi{color:#0f3f78}
+#tbl2 tr.kpirow td{background:#f4f9ff;font-weight:600}
+#tbl2 tr.kpirow td:first-child{color:#0f3f78}
 
 /* 趋势图 */
 body.chart-open .scroll{max-height:calc(100vh - 780px);min-height:180px}
@@ -268,20 +297,40 @@ tr.active td.rowlink::after{color:var(--blue)}
 </div>
 
 <div id="metaBox"></div>
-<div class="wrap"><div id="msg" style="display:none"></div><div class="scroll" id="scroll" style="display:none"><table id="tbl"></table></div></div>
 
-<div class="chart-card" id="chartCard">
-  <div class="chart-head">
-    <span class="chart-title" id="chartTitle">—</span>
-    <span class="chart-sub" id="chartSub"></span>
-    <span class="chart-tag" id="chartTag"></span>
-    <span class="chart-legend" id="chartLegend"></span>
-    <button class="chart-close" id="chartClose" title="关闭">×</button>
-  </div>
-  <div id="chartBody"></div>
+<div class="tabs">
+  <button class="tab on" id="tabIS" data-tab="is">利润表分析</button>
+  <button class="tab" id="tabBS" data-tab="bs">资产负债表分析</button>
 </div>
 
-<div class="notes">
+<div id="paneIS">
+  <div class="wrap"><div id="msg" style="display:none"></div><div class="scroll" id="scroll" style="display:none"><table id="tbl"></table></div></div>
+
+  <div class="chart-card" id="chartCard">
+    <div class="chart-head">
+      <span class="chart-title" id="chartTitle">—</span>
+      <span class="chart-sub" id="chartSub"></span>
+      <span class="chart-tag" id="chartTag"></span>
+      <span class="chart-legend" id="chartLegend"></span>
+      <button class="chart-close" id="chartClose" title="关闭">×</button>
+    </div>
+    <div id="chartBody"></div>
+  </div>
+</div>
+
+<div id="paneBS" style="display:none">
+  <div class="wrap">
+    <div class="bstools">
+      <span class="bstip">金额单位亿元；百分比＝该项 ÷ 资产总计，默认只列示占比 ≥ 5% 的科目，合计行始终显示</span>
+      <label class="chk"><input type="checkbox" id="optBSAll"> 显示全部科目</label>
+    </div>
+    <div id="msg2" style="display:none"></div>
+    <div class="scroll" id="scroll2" style="display:none"><table id="tbl2"></table></div>
+  </div>
+  <div id="foot2"></div>
+</div>
+
+<div class="notes" id="notesIS">
   <h3>口径定义（全部率值以「营业总收入」为分母）</h3>
   <ol>
     <li><code>毛利率</code> =（营业总收入 − 营业成本）÷ 营业总收入；<code>毛销差</code> = 毛利率 − 销售费用率，衡量毛利扣掉销售投入后剩下的空间（毛利率不可用时同样显示「—」）</li>
@@ -301,6 +350,20 @@ tr.active td.rowlink::after{color:var(--blue)}
   </ol>
 </div>
 
+<div class="notes" id="notesBS" style="display:none">
+  <h3>资产负债表口径</h3>
+  <ol>
+    <li>报告期与利润表完全联动：同一只标的、同一组年份区间与报告期。资产负债表是<b>时点余额</b>，不存在「本期累计 − 上期累计」，因此选到单季口径（Q2/Q3/Q4/全部单季）时自动退化为对应报告期时点（Q2→半年报、Q3→三季报、Q4→年报），页脚会注明。</li>
+    <li><code>百分比</code>＝该项 ÷ <code>资产总计</code>；同一报告期并排给出金额（亿元）与百分比两列。</li>
+    <li>默认<b>只列示占比 ≥ 5% 的科目</b>（任一期达标即整行保留，便于横向比较）；<code>资产总计 / 负债合计 / 所有者权益合计 / 负债和所有者权益总计</code> 等合计行始终显示。勾选「显示全部科目」可展开全部明细。</li>
+    <li><code>其他（轧差）</code>＝该组合计 − 已列明细之和，仅在差额超过 0.05 亿元时出现，用于保证明细与合计对得上；金融类报表东财未单独提供的科目（如保险合同准备金）会汇总在此行。</li>
+    <li><code>现金及现金等价物</code>＝货币资金 + 交易性金融资产（含以公允价值计量且其变动计入当期损益的金融资产），属分析口径的「广义现金」，与现金流量表末尾的「现金及现金等价物余额」不完全等同。</li>
+    <li><code>营运资本</code>＝流动资产合计 − 流动负债合计。为负说明短期负债超过短期可变现资产，靠长期资金或经营现金流周转。</li>
+    <li>银行、证券、保险的报表科目与制造业完全不同（不区分流动/非流动），页面按东财对应报表取数并单独排序，此时<code>营运资本</code>不适用、不列示；银行报表无「货币资金」科目，<code>现金及现金等价物</code>同样不适用。</li>
+    <li>「减：库存股」按减项列示（表中显示为负数）；科目中文名按东方财富字段映射，如与报表原文有出入以报表为准。</li>
+  </ol>
+</div>
+
 <script>
 'use strict';
 /* ============ 常量 ============ */
@@ -310,7 +373,7 @@ const SUG_TOKEN='D43BF722C8E33BDC906FB84D85E326E8';
 const NOW=new Date().getFullYear();
 // 颜色按输入顺序绑定到股票本身：第1只蓝、第2只橙、第3只紫，切换显示对象时不跳色
 const COLORS=['#007bff','#f59e0b','#8b5cf6'];
-let STATE={list:[],showWhich:0,cols:null,others:[],chartKeys:[]};
+let STATE={list:[],showWhich:0,cols:null,others:[],chartKeys:[],tab:'is'};
 
 /* ============ JSONP ============ */
 let seq=0;
@@ -365,15 +428,32 @@ function periodLabel(r){
 }
 
 /* ============ 取数 ============ */
-async function fetchAll(secucode){
+async function fetchReport(reportName,secucode,pageSize){
   const filter=encodeURIComponent('(SECUCODE="'+secucode+'")');
-  const url=API+'?reportName=RPT_F10_FINANCE_GINCOME&columns=ALL&filter='+filter
-    +'&pageNumber=1&pageSize=500&sortColumns=REPORT_DATE&sortTypes=-1&source=HSF10&client=PC';
+  const url=API+'?reportName='+reportName+'&columns=ALL&filter='+filter
+    +'&pageNumber=1&pageSize='+(pageSize||500)+'&sortColumns=REPORT_DATE&sortTypes=-1&source=HSF10&client=PC';
   let j;
   try{ j=await jsonp(url); }
   catch(e){ j=await jsonp(url,25000); }
   if(!j||!j.result||!j.result.data||!j.result.data.length) return [];
   return j.result.data;
+}
+async function fetchAll(secucode){ return fetchReport('RPT_F10_FINANCE_GINCOME',secucode); }
+// 资产负债表按报表类型分四套（字段完全不同）：通用 / 银行 / 证券 / 保险
+const BS_REPORT={
+  '通用':'RPT_F10_FINANCE_GBALANCE','银行':'RPT_F10_FINANCE_BBALANCE',
+  '证券':'RPT_F10_FINANCE_SBALANCE','保险':'RPT_F10_FINANCE_IBALANCE'
+};
+async function fetchBS(orgType,secucode){
+  const first=BS_REPORT[orgType]||BS_REPORT['通用'];
+  const order=[first].concat(Object.keys(BS_REPORT).map(function(k){ return BS_REPORT[k]; })
+                                       .filter(function(r){ return r!==first; }));
+  for(let i=0;i<order.length;i++){
+    let d=[];
+    try{ d=await fetchReport(order[i],secucode); }catch(e){ d=[]; }
+    if(d.length) return {rows:d, kind:orgType||'通用'};
+  }
+  return {rows:[], kind:orgType||''};
 }
 // 东财 suggest 接口的板块标识并不统一：
 // 主板/创业板 Classify='AStock'（SecurityTypeName 沪A / 深A）
@@ -603,7 +683,288 @@ const ROWS=[
   {k:'gap',   n:'口径差额',            u:'pp', t:'pp',  chk:1}
 ];
 
+/* ============ 资产负债表：行定义 ============ */
+// k 为接口字段名（数组＝多个候选字段名，取第一个非零值；东财不同公司/新旧准则字段名不统一）
+// g = 所属分组（用于计算「其他」轧差行）；sum = 该行的合计字段；tot = 加粗总计行；
+// always = 不受 5% 过滤影响（关键指标）；sign = 取负（库存股为减项）
+const BS_ROWS_GEN=[
+  {sec:'一 · 资产'},
+
+  {grp:'流动资产', g:'CA', sum:'TOTAL_CURRENT_ASSETS'},
+  {k:'MONETARYFUNDS', n:'货币资金', g:'CA'},
+  {k:'LEND_FUND', n:'拆出资金', g:'CA'},
+  {k:['TRADE_FINASSET','TRADE_FINASSET_NOTFVTPL'], n:'交易性金融资产', g:'CA'},
+  {k:'DERIVE_FINASSET', n:'衍生金融资产', g:'CA'},
+  {calc:'AR', n:'应收票据及应收账款', g:'CA'},
+  {k:'FINANCE_RECE', n:'应收款项融资', g:'CA'},
+  {k:'PREPAYMENT', n:'预付款项', g:'CA'},
+  {k:['TOTAL_OTHER_RECE','OTHER_RECE'], n:'其他应收款', g:'CA'},
+  {k:'INVENTORY', n:'存货', g:'CA'},
+  {k:'CONTRACT_ASSET', n:'合同资产', g:'CA'},
+  {k:'NONCURRENT_ASSET_1YEAR', n:'一年内到期的非流动资产', g:'CA'},
+  {k:['OTHER_CURRENT_ASSET','CURRENT_ASSET_OTHER'], n:'其他流动资产', g:'CA'},
+  {sum:'TOTAL_CURRENT_ASSETS', n:'流动资产合计', g:'CA'},
+
+  {grp:'非流动资产', g:'NCA', sum:'TOTAL_NONCURRENT_ASSETS'},
+  {k:'LOAN_ADVANCE', n:'发放贷款和垫款', g:'NCA'},
+  {k:'CREDITOR_INVEST', n:'债权投资', g:'NCA'},
+  {k:'OTHER_CREDITOR_INVEST', n:'其他债权投资', g:'NCA'},
+  {k:'LONG_RECE', n:'长期应收款', g:'NCA'},
+  {k:'LONG_EQUITY_INVEST', n:'长期股权投资', g:'NCA'},
+  {k:'OTHER_EQUITY_INVEST', n:'其他权益工具投资', g:'NCA'},
+  {k:'OTHER_NONCURRENT_FINASSET', n:'其他非流动金融资产', g:'NCA'},
+  {k:'INVEST_REALESTATE', n:'投资性房地产', g:'NCA'},
+  {k:'FIXED_ASSET', n:'固定资产', g:'NCA'},
+  {k:'CIP', n:'在建工程', g:'NCA'},
+  {k:'USERIGHT_ASSET', n:'使用权资产', g:'NCA'},
+  {k:'INTANGIBLE_ASSET', n:'无形资产', g:'NCA'},
+  {k:'DEVELOP_EXPENSE', n:'开发支出', g:'NCA'},
+  {k:'GOODWILL', n:'商誉', g:'NCA'},
+  {k:'LONG_PREPAID_EXPENSE', n:'长期待摊费用', g:'NCA'},
+  {k:'DEFER_TAX_ASSET', n:'递延所得税资产', g:'NCA'},
+  {k:['OTHER_NONCURRENT_ASSET','NONCURRENT_ASSET_OTHER'], n:'其他非流动资产', g:'NCA'},
+  {sum:'TOTAL_NONCURRENT_ASSETS', n:'非流动资产合计', g:'NCA'},
+
+  {sum:'TOTAL_ASSETS', n:'资产总计', tot:1},
+
+  {sec:'二 · 负债'},
+  {grp:'流动负债', g:'CL', sum:'TOTAL_CURRENT_LIAB'},
+  {k:'SHORT_LOAN', n:'短期借款', g:'CL'},
+  {k:['TRADE_FINLIAB','TRADE_FINLIAB_NOTFVTPL'], n:'交易性金融负债', g:'CL'},
+  {k:'DERIVE_FINLIAB', n:'衍生金融负债', g:'CL'},
+  {calc:'AP', n:'应付票据及应付账款', g:'CL'},
+  {k:'ADVANCE_RECEIVABLES', n:'预收款项', g:'CL'},
+  {k:'CONTRACT_LIAB', n:'合同负债', g:'CL'},
+  {k:'STAFF_SALARY_PAYABLE', n:'应付职工薪酬', g:'CL'},
+  {k:'TAX_PAYABLE', n:'应交税费', g:'CL'},
+  {k:['TOTAL_OTHER_PAYABLE','OTHER_PAYABLE'], n:'其他应付款', g:'CL'},
+  {k:'SHORT_BOND_PAYABLE', n:'应付短期债券', g:'CL'},
+  {k:'NONCURRENT_LIAB_1YEAR', n:'一年内到期的非流动负债', g:'CL'},
+  {k:['OTHER_CURRENT_LIAB','CURRENT_LIAB_OTHER'], n:'其他流动负债', g:'CL'},
+  {sum:'TOTAL_CURRENT_LIAB', n:'流动负债合计', g:'CL'},
+
+  {grp:'非流动负债', g:'NCL', sum:'TOTAL_NONCURRENT_LIAB'},
+  {k:'LONG_LOAN', n:'长期借款', g:'NCL'},
+  {k:'BOND_PAYABLE', n:'应付债券', g:'NCL'},
+  {k:'LEASE_LIAB', n:'租赁负债', g:'NCL'},
+  {k:'LONG_PAYABLE', n:'长期应付款', g:'NCL'},
+  {k:'LONG_STAFFSALARY_PAYABLE', n:'长期应付职工薪酬', g:'NCL'},
+  {k:'PREDICT_LIAB', n:'预计负债', g:'NCL'},
+  {k:'DEFER_INCOME', n:'递延收益', g:'NCL'},
+  {k:'DEFER_TAX_LIAB', n:'递延所得税负债', g:'NCL'},
+  {k:['OTHER_NONCURRENT_LIAB','NONCURRENT_LIAB_OTHER'], n:'其他非流动负债', g:'NCL'},
+  {sum:'TOTAL_NONCURRENT_LIAB', n:'非流动负债合计', g:'NCL'},
+
+  {sum:'TOTAL_LIABILITIES', n:'负债合计', tot:1},
+
+  {sec:'三 · 所有者权益'},
+  {grp:'所有者权益', g:'E', sum:'TOTAL_EQUITY'},
+  {k:'SHARE_CAPITAL', n:'实收资本（或股本）', g:'E'},
+  {k:'OTHER_EQUITY_TOOL', n:'其他权益工具', g:'E'},
+  {k:'CAPITAL_RESERVE', n:'资本公积', g:'E'},
+  {k:'TREASURY_SHARES', n:'减：库存股', g:'E', sign:-1},
+  {k:'OTHER_COMPRE_INCOME', n:'其他综合收益', g:'E'},
+  {k:'SPECIAL_RESERVE', n:'专项储备', g:'E'},
+  {k:'SURPLUS_RESERVE', n:'盈余公积', g:'E'},
+  {k:'GENERAL_RISK_RESERVE', n:'一般风险准备', g:'E'},
+  {k:'UNASSIGN_RPOFIT', n:'未分配利润', g:'E'},
+  {sum:'TOTAL_PARENT_EQUITY', n:'归属于母公司所有者权益合计', g:'E'},
+  {k:'MINORITY_EQUITY', n:'少数股东权益', g:'E'},
+  {sum:'TOTAL_EQUITY', n:'所有者权益合计', g:'E'},
+
+  {sum:'TOTAL_LIAB_EQUITY', n:'负债和所有者权益总计', tot:1},
+
+  {sec:'四 · 关键指标'},
+  {calc:'CASH', n:'现金及现金等价物', always:1, kpi:1, note:'货币资金 + 交易性金融资产'},
+  {calc:'WC', n:'营运资本', always:1, kpi:1, note:'流动资产合计 − 流动负债合计'}
+];
+
+// 金融业（银行/证券/保险）不区分流动与非流动，科目顺序按金融报表习惯单独排
+const BS_ROWS_FIN=[
+  {sec:'一 · 资产'},
+  {anchor:1, g:'FINA', sum:'TOTAL_ASSETS'},
+  {k:'CASH_DEPOSIT_PBC', n:'现金及存放中央银行款项'},
+  {k:'DEPOSIT_INTERBANK', n:'存放同业款项'},
+  {k:'CUSTOMER_DEPOSIT', n:'客户资金存款'},
+  {k:'PRECIOUS_METAL', n:'贵金属'},
+  {k:'SETTLE_EXCESS_RESERVE', n:'结算备付金'},
+  {k:'CUSTOMER_EXCESS_RESERVE', n:'客户备付金'},
+  {k:'LEND_FUND', n:'拆出资金'},
+  {k:'FIN_FUND', n:'融出资金'},
+  {k:'MONETARYFUNDS', n:'货币资金'},
+  {k:'BUY_RESALE_FINASSET', n:'买入返售金融资产'},
+  {k:'DERIVE_FINASSET', n:'衍生金融资产'},
+  {k:['TRADE_FINASSET','TRADE_FINASSET_NOTFVTPL'], n:'交易性金融资产'},
+  {k:'FVTPL_FINASSET', n:'以公允价值计量的金融资产'},
+  {k:'LOAN_ADVANCE', n:'发放贷款和垫款'},
+  {k:'AMORTIZE_COST_FINASSET', n:'以摊余成本计量的金融资产'},
+  {k:'CREDITOR_INVEST', n:'债权投资'},
+  {k:'FVTOCI_FINASSET', n:'以公允价值计量且变动计入其他综合收益的金融资产'},
+  {k:'OTHER_CREDITOR_INVEST', n:'其他债权投资'},
+  {k:'OTHER_EQUITY_INVEST', n:'其他权益工具投资'},
+  {k:'LONG_EQUITY_INVEST', n:'长期股权投资'},
+  {k:'RECEIVABLES', n:'应收款项'},
+  {k:'REFUND_DEPOSIT_PAY', n:'存出保证金'},
+  {k:'FIXED_ASSET', n:'固定资产'},
+  {k:'CIP', n:'在建工程'},
+  {k:'USERIGHT_ASSET', n:'使用权资产'},
+  {k:'INTANGIBLE_ASSET', n:'无形资产'},
+  {k:'GOODWILL', n:'商誉'},
+  {k:'DEFER_TAX_ASSET', n:'递延所得税资产'},
+  {k:'OTHER_ASSET', n:'其他资产'},
+  {sum:'TOTAL_ASSETS', n:'资产总计', tot:1},
+
+  {sec:'二 · 负债'},
+  {anchor:1, g:'FINL', sum:'TOTAL_LIABILITIES'},
+  {k:'SHORT_LOAN', n:'短期借款'},
+  {k:'LOAN_PBC', n:'向中央银行借款'},
+  {k:'IOFI_DEPOSIT', n:'同业及其他金融机构存放款项'},
+  {k:'BORROW_FUND', n:'拆入资金'},
+  {k:'SHORT_FIN_PAYABLE', n:'应付短期融资款'},
+  {k:['TRADE_FINLIAB','TRADE_FINLIAB_NOTFVTPL'], n:'交易性金融负债'},
+  {k:'DERIVE_FINLIAB', n:'衍生金融负债'},
+  {k:'FVTPL_FINLIAB', n:'以公允价值计量的金融负债'},
+  {k:'SELL_REPO_FINASSET', n:'卖出回购金融资产款'},
+  {k:'AGENT_TRADE_SECURITY', n:'代理买卖证券款'},
+  {k:'ACCEPT_DEPOSIT', n:'吸收存款'},
+  {k:'ACCEPT_DEPOSIT_INTERBANK', n:'吸收存款及同业存放'},
+  {k:'TIME_DEPOSIT', n:'定期存款'},
+  {k:'CD_NOTE_PAYABLE', n:'应付同业存单'},
+  {calc:'AP', n:'应付票据及应付账款'},
+  {k:'CONTRACT_LIAB', n:'合同负债'},
+  {k:'STAFF_SALARY_PAYABLE', n:'应付职工薪酬'},
+  {k:'TAX_PAYABLE', n:'应交税费'},
+  {k:['TOTAL_OTHER_PAYABLE','OTHER_PAYABLE'], n:'其他应付款'},
+  {k:'BOND_PAYABLE', n:'应付债券'},
+  {k:'LEASE_LIAB', n:'租赁负债'},
+  {k:'PREDICT_LIAB', n:'预计负债'},
+  {k:'DEFER_TAX_LIAB', n:'递延所得税负债'},
+  {k:['OTHER_NONCURRENT_LIAB','NONCURRENT_LIAB_OTHER'], n:'其他非流动负债'},
+  {k:'OTHER_LIAB', n:'其他负债'},
+  {sum:'TOTAL_LIABILITIES', n:'负债合计', tot:1},
+
+  {sec:'三 · 所有者权益'},
+  {anchor:1, g:'FINE', sum:'TOTAL_EQUITY'},
+  {k:'SHARE_CAPITAL', n:'实收资本（或股本）'},
+  {k:'OTHER_EQUITY_TOOL', n:'其他权益工具'},
+  {k:'CAPITAL_RESERVE', n:'资本公积'},
+  {k:'TREASURY_SHARES', n:'减：库存股', sign:-1},
+  {k:'OTHER_COMPRE_INCOME', n:'其他综合收益'},
+  {k:'SPECIAL_RESERVE', n:'专项储备'},
+  {k:'SURPLUS_RESERVE', n:'盈余公积'},
+  {k:'GENERAL_RISK_RESERVE', n:'一般风险准备'},
+  {k:'UNASSIGN_RPOFIT', n:'未分配利润'},
+  {sum:'TOTAL_PARENT_EQUITY', n:'归属于母公司所有者权益合计'},
+  {k:'MINORITY_EQUITY', n:'少数股东权益'},
+  {sum:'TOTAL_EQUITY', n:'所有者权益合计'},
+  {sum:'TOTAL_LIAB_EQUITY', n:'负债和所有者权益总计', tot:1},
+
+  {sec:'四 · 关键指标'},
+  {calc:'CASH', n:'现金及现金等价物', always:1, kpi:1},
+  {calc:'WC', n:'营运资本', always:1, kpi:1}
+];
+
+// 给金融清单的行补上所属分组（锚点之后的行自动归属该组）
+(function(){
+  let g=null;
+  BS_ROWS_FIN.forEach(function(r){
+    if(r.anchor){ g=r.g; return; }
+    if(r.g===undefined && g) r.g=g;
+  });
+})();
+
+// 单季口径对时点余额无意义：退化为对应报告期时点
+const BS_MODE={Q2:'H1',Q3:'Q3C',Q4:'A',QS:'ALL'};
+const BS_MODE_NOTE={Q2:'半年报时点',Q3:'三季报时点',Q4:'年报时点',QS:'全部报告期'};
+
+function bsNum(v){ return (v===null||v===undefined||v===''||isNaN(Number(v)))? null : Number(v); }
+function bsPick(rec,keys){
+  let zero=null;
+  for(let i=0;i<keys.length;i++){
+    const v=bsNum(rec[keys[i]]);
+    if(v!==null && v!==0) return v;
+    if(v===0 && zero===null) zero=0;
+  }
+  return zero;
+}
+// 返回该科目在该报告期的金额（亿元）；null = 该期无此科目
+function bsCell(rec,row){
+  if(!rec) return null;
+  let raw=null;
+  if(row.sum) raw=bsNum(rec[row.sum]);
+  else if(row.calc==='AR'){
+    const a=bsNum(rec.NOTE_ACCOUNTS_RECE);
+    raw = (a!==null && a!==0)? a : ((bsNum(rec.NOTE_RECE)||0)+(bsNum(rec.ACCOUNTS_RECE)||0));
+    if(raw===0) raw=null;
+  }else if(row.calc==='AP'){
+    const a=bsNum(rec.NOTE_ACCOUNTS_PAYABLE);
+    raw = (a!==null && a!==0)? a : ((bsNum(rec.NOTE_PAYABLE)||0)+(bsNum(rec.ACCOUNTS_PAYABLE)||0));
+    if(raw===0) raw=null;
+  }else if(row.calc==='CASH'){
+    const m=bsNum(rec.MONETARYFUNDS);
+    if(m===null) return null;                       // 金融业无「货币资金」，不适用
+    raw=m+(bsNum(rec.TRADE_FINASSET)||0)+(bsNum(rec.TRADE_FINASSET_NOTFVTPL)||0);
+  }else if(row.calc==='WC'){
+    const a=bsNum(rec.TOTAL_CURRENT_ASSETS), b=bsNum(rec.TOTAL_CURRENT_LIAB);
+    if(a===null||b===null) return null;             // 金融业无流动/非流动划分
+    raw=a-b;
+  }else if(row.k){
+    raw=Array.isArray(row.k)? bsPick(rec,row.k) : bsNum(rec[row.k]);
+  }
+  if(raw===null||raw===0) return null;
+  if(row.sign) raw=raw*row.sign;
+  return raw/1e8;
+}
+function bsTotal(rec){ const t=bsNum(rec&&rec.TOTAL_ASSETS); return t===null? null : t/1e8; }
+
+// 资产负债表列：时点口径，不做单季拆分
+function buildBSColumns(rows,mode){
+  const out=[];
+  const wantQ={'Q1':1,'H1':2,'Q3C':3}[mode];
+  for(const rec of rows){
+    const y=(rec.REPORT_DATE||'').slice(0,4), q=quarterOf(rec);
+    if(q<1) continue;
+    if(mode==='A'){ if(q===4) out.push({label:y+'A',year:y,rec:rec}); continue; }
+    if(mode==='AL'){ if(q===4) out.push({label:y+'A',year:y,rec:rec}); continue; }
+    if(mode==='ALL'){ out.push({label:periodLabel(rec),year:y,rec:rec}); continue; }
+    if(q===wantQ) out.push({label:periodLabel(rec),year:y,rec:rec});
+  }
+  if(mode==='AL' && rows.length){
+    const lr=rows[0], lq=quarterOf(lr);
+    if(lq>0 && lq!==4){
+      const y=(lr.REPORT_DATE||'').slice(0,4);
+      out.unshift({label:periodLabel(lr),year:y,rec:lr,latest:true});
+    }
+  }
+  return out;
+}
+
 /* ============ 渲染 ============ */
+// 页头信息条：利润表与资产负债表共用
+function paintMeta(cur,cols,modeLabel,o){
+  o=o||{};
+  const mb=document.getElementById('metaBox');
+  const last=(cur.meta)||(cur.raw&&cur.raw[0])||{};
+  const others=STATE.list.filter(function(x){ return x!==cur; });
+  const othName=others.map(function(x){ return (x.meta&&x.meta.SECURITY_NAME_ABBR)||''; }).join(' / ');
+  const show=Math.min(Math.max(STATE.showWhich,0),Math.max(0,STATE.list.length-1));
+  const n=STATE.list.length;
+  mb.innerHTML='<div class="meta">'
+    +'<span class="name">'+esc(last.SECURITY_NAME_ABBR||'')+'</span>'
+    +'<span class="code">'+esc(last.SECUCODE||'')+'</span>'
+    +'<span class="kv">口径 <b>'+modeLabel+'</b></span>'
+    +'<span class="kv">本期 <b>'+cols.length+'</b> 个</span>'
+    +'<span class="kv">区间 <b>'+cols[0].label+' → '+cols[cols.length-1].label+'</b></span>'
+    +'<span class="kv">数据已更新至 <b>'+esc(last.REPORT_DATE_NAME||'—')+'</b></span>'
+    +(others.length? '<span class="kv">对比 <b>'+esc(othName)+'</b></span><button class="swap-btn" id="swapBtn">⇄ 切换标的 '+(show+1)+'/'+n+'</button>' : '')
+    +(o.nocost?'<span class="pill warn">金融类报表：无营业成本，毛利率不可比</span>':'')
+    +(last.CURRENCY&&last.CURRENCY!=='CNY'?'<span class="pill warn">币种 '+esc(last.CURRENCY)+'</span>':'')
+    +(o.single?'<span class="pill">单季口径</span>':'')
+    +(o.fin?'<span class="pill">'+esc(o.fin)+'报表</span>':'')
+    +'</div>';
+  const sb=document.getElementById('swapBtn');
+  if(sb) sb.onclick=function(){ STATE.showWhich=(show+1)%n; renderActive(); };
+}
 function render(){
   const from=+document.getElementById('from').value;
   const to=+document.getElementById('to').value;
@@ -684,27 +1045,7 @@ function render(){
     +(cols.some(c=>c.latest)?' · 标「最新」一列为该股最新一期报告期（累计口径，尚未出年报）':'');
 
   // 元信息
-  const last=curRaw[0];
-  const mb=document.getElementById('metaBox');
-  const nocost=cols.some(c=>c.noCost);
-  const upd=(last.UPDATE_DATE||last.NOTICE_DATE||'').slice(0,10);
-  const others=STATE.others;
-  const othName=others.map(function(o){ return o.name; }).join(' / ');
-  mb.innerHTML='<div class="meta">'
-    +'<span class="name">'+esc(last.SECURITY_NAME_ABBR||'')+'</span>'
-    +'<span class="code">'+esc(last.SECUCODE||'')+'</span>'
-    +'<span class="kv">口径 <b>'+MODE_LABEL[rtype]+'</b></span>'
-    +'<span class="kv">本期 <b>'+cols.length+'</b> 个</span>'
-    +'<span class="kv">区间 <b>'+cols[0].label+' → '+cols[cols.length-1].label+'</b></span>'
-    +'<span class="kv">数据已更新至 <b>'+esc(last.REPORT_DATE_NAME||'—')+'</b></span>'
-    +(others.length? '<span class="kv">对比 <b>'+esc(othName)+'</b></span><button class="swap-btn" id="swapBtn">⇄ 切换标的 '+(show+1)+'/'+n+'</button>' : '')
-    +(nocost?'<span class="pill warn">金融类报表：无营业成本，毛利率不可比</span>':'')
-    +(last.CURRENCY&&last.CURRENCY!=='CNY'?'<span class="pill warn">币种 '+esc(last.CURRENCY)+'</span>':'')
-    +(cols.some(c=>c.single)?'<span class="pill">单季口径</span>':'')
-    +'</div>';
-
-  const sb=document.getElementById('swapBtn');
-  if(sb) sb.onclick=function(){ STATE.showWhich=(show+1)%n; render(); };
+  paintMeta(cur, cols, MODE_LABEL[rtype], {nocost:cols.some(c=>c.noCost), single:cols.some(c=>c.single)});
 
   document.getElementById('csv').disabled=false;
   document.getElementById('tsv').disabled=false;
@@ -716,6 +1057,197 @@ function render(){
   }
 }
 const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+
+/* ============ 资产负债表：渲染 ============ */
+let bsPromise=null;
+function ensureBS(){
+  const need=STATE.list.filter(function(s){ return !s.bs; });
+  if(!need.length) return Promise.resolve();
+  if(bsPromise) return bsPromise;
+  const box=document.getElementById('msg2'), scroll=document.getElementById('scroll2');
+  box.style.display='block'; box.className=''; box.textContent='正在拉取资产负债表…';
+  scroll.style.display='none';
+  bsPromise=Promise.all(need.map(function(s){
+    const org=(s.meta&&s.meta.ORG_TYPE)||'通用';
+    return fetchBS(org, (s.meta&&s.meta.SECUCODE)||'')
+      .then(function(r){ s.bs=r; })
+      .catch(function(e){ s.bs={rows:[],kind:org,err:(e&&e.message)||'取数失败'}; });
+  })).then(function(){ bsPromise=null; });
+  return bsPromise;
+}
+
+const BS_GROUPS=['CA','NCA','CL','NCL','E','FINA','FINL','FINE'];
+function renderBS(){
+  const box=document.getElementById('msg2'), scroll=document.getElementById('scroll2'),
+        foot=document.getElementById('foot2');
+  const n=STATE.list.length;
+  if(!n){
+    box.style.display='block'; box.className=''; box.textContent='请先在上方输入股票代码或名称，点「提取」。';
+    scroll.style.display='none'; foot.textContent='';
+    return;
+  }
+  const show=Math.min(Math.max(STATE.showWhich,0), n-1);
+  const cur=STATE.list[show];
+  if(!cur.bs || !cur.bs.rows.length){
+    box.style.display='block'; box.className='error';
+    box.textContent='「'+((cur.meta&&cur.meta.SECURITY_NAME_ABBR)||'该标的')+'」没有取到资产负债表数据'
+      +(cur.bs&&cur.bs.kind? '（报表类型：'+cur.bs.kind+'）':'')+'，可能是接口未提供该报表。';
+    scroll.style.display='none'; foot.textContent='';
+    return;
+  }
+
+  const from=+document.getElementById('from').value, to=+document.getElementById('to').value;
+  const rawMode=document.getElementById('rtype').value;
+  const mode=BS_MODE[rawMode]||rawMode;
+  const asc=document.getElementById('optAsc').checked;
+  const showAll=document.getElementById('optBSAll').checked;
+
+  let cols=buildBSColumns(cur.bs.rows,mode);
+  cols=cols.filter(function(c){ return +c.year>=from && +c.year<=to; });
+  if(asc) cols=cols.slice().reverse();
+  if(!cols.length){
+    box.style.display='block'; box.className='error';
+    box.textContent='「'+MODE_LABEL[rawMode]+'」在 '+from+'–'+to+' 年没有可用资产负债表报告期，请放宽年份范围或换口径。';
+    scroll.style.display='none'; foot.textContent='';
+    return;
+  }
+  box.style.display='none'; scroll.style.display='block';
+
+  const NCOL=1+cols.length*2;
+  const ROWSBS=(cur.bs.kind && cur.bs.kind!=='通用') ? BS_ROWS_FIN : BS_ROWS_GEN;
+  // 同时生成导出用的二维表
+  const sheet=[['科目']];
+  cols.forEach(function(c){ sheet[0].push(c.label+'（亿元）', c.label+'（%）'); });
+  const flat=function(vs){ const o=[]; vs.forEach(function(it){ o.push(it.v===null?'':it.v.toFixed(2)); o.push(it.p===null?'':it.p.toFixed(2)); }); return o; };
+  // 各分组的明细合计（用于轧差「其他」行）
+  const gDetail={};
+  BS_GROUPS.forEach(function(g){
+    gDetail[g]=cols.map(function(c){
+      let s=0, any=false;
+      ROWSBS.forEach(function(r){
+        if(r.g===g && !r.sum && !r.grp){ const v=bsCell(c.rec,r); if(v!==null){ s+=v; any=true; } }
+      });
+      return any? s : null;
+    });
+  });
+  const gapOf=function(g,ci){
+    const grp=ROWSBS.filter(function(r){ return (r.grp||r.anchor) && r.g===g; })[0];
+    if(!grp) return null;
+    const t=bsNum(cols[ci].rec[grp.sum]);
+    const d=gDetail[g][ci];
+    if(t===null||d===null) return null;
+    const gv=(t/1e8)-d;
+    return Math.abs(gv)<0.05? null : gv;
+  };
+  const pctOf=function(v,rec){
+    const t=bsTotal(rec);
+    return (v===null||t===null||!t)? null : v/t*100;
+  };
+  const fmtA=v=> (v===null||v===undefined||isNaN(v))? '—' : v.toFixed(2);
+  const fmtP=v=> (v===null||v===undefined||isNaN(v))? '—' : (Math.abs(v)<0.005?0:v).toFixed(2)+'%';
+
+  // 表头单行：每个报告期两列（金额 / 占比），单行才能保证滚动时表头吸附
+  let html='<thead><tr><th>科目</th>';
+  cols.forEach(function(c){
+    html+='<th class="bamt'+(c.latest?' latest':'')+'">'+c.label+'</th><th class="bpct">占比</th>';
+  });
+  html+='</tr></thead><tbody>';
+
+  function cellsFor(vals,cls){
+    let s='';
+    vals.forEach(function(it){
+      s+='<td class="'+(cls||'')+'">'+fmtA(it.v)+'</td><td class="pv '+(cls||'')+'">'+fmtP(it.p)+'</td>';
+    });
+    return s;
+  }
+
+  ROWSBS.forEach(function(row){
+    if(row.anchor) return;          // 仅作分组锚点，不渲染
+    // 小节标题
+    if(row.sec){
+      html+='<tr class="sec"><td colspan="'+NCOL+'">'+row.sec+'</td></tr>';
+      sheet.push([row.sec]);
+      return;
+    }
+    // 分组标题：该组合计存在才显示
+    if(row.grp){
+      const has=cols.some(function(c){ return bsNum(c.rec[row.sum])!==null; });
+      if(has){ html+='<tr class="grp"><td colspan="'+NCOL+'">'+row.grp+'</td></tr>'; sheet.push([row.grp]); }
+      return;
+    }
+    const vals=cols.map(function(c){
+      const v=bsCell(c.rec,row); return {v:v, p:pctOf(v,c.rec)};
+    });
+    const anyV=vals.some(function(it){ return it.v!==null; });
+    if(!anyV) return;
+
+    if(row.sum){
+      // 「其他（轧差）」只在分组自身的合计行之前输出一次
+      const grpDef=ROWSBS.filter(function(r){ return (r.grp||r.anchor) && r.g===row.g; })[0];
+      if(!grpDef || grpDef.sum===row.sum){
+        const gaps=cols.map(function(c,ci){ return {v:gapOf(row.g,ci), p:null}; });
+        if(gaps.some(function(it){ return it.v!==null; })){
+          gaps.forEach(function(it,ci){ it.p=pctOf(it.v,cols[ci].rec); });
+          html+='<tr><td class="rowsub">其他（轧差）</td>'+cellsFor(gaps,'gap')+'</tr>';
+          sheet.push(['其他（轧差）'].concat(flat(gaps)));
+        }
+      }
+      html+='<tr class="'+(row.tot?'tot':'sum')+'"><td>'+row.n+'</td>'+cellsFor(vals)+'</tr>';
+      sheet.push([row.n].concat(flat(vals)));
+      return;
+    }
+    // 明细行：默认只留占比 ≥5%
+    if(!row.always && !showAll){
+      const big=vals.some(function(it){ return it.p!==null && Math.abs(it.p)>=5; });
+      if(!big) return;
+    }
+    const cls=[row.kpi?'kpi':'', row.always?'kpirow':''].join(' ').trim();
+    html+='<tr'+(row.always?' class="kpirow"':'')+'><td>'+(row.kpi?'◆ ':'')+row.n+'</td>'+cellsFor(vals,cls)+'</tr>';
+    sheet.push([row.n].concat(flat(vals)));
+  });
+  html+='</tbody>';
+
+  const tbl=document.getElementById('tbl2');
+  tbl.innerHTML=html;
+  STATE.bsSheet=sheet;
+  paintMeta(cur, cols, MODE_LABEL[rawMode], {fin:(cur.bs.kind&&cur.bs.kind!=='通用')?cur.bs.kind:''});
+
+  const mapped=(rawMode!==mode);
+  const hasCash=cols.some(function(c){ return bsCell(c.rec,{calc:'CASH'})!==null; });
+  const hasWC=cols.some(function(c){ return bsCell(c.rec,{calc:'WC'})!==null; });
+  let finNote='';
+  if(!hasCash && !hasWC) finNote=' · 该报表无「货币资金 / 流动资产」科目：现金及现金等价物、营运资本不适用，故不列示';
+  else if(!hasWC) finNote=' · 该报表不区分流动与非流动，「营运资本」不适用，故不列示';
+  else if(!hasCash) finNote=' · 该报表无「货币资金」科目，「现金及现金等价物」不适用，故不列示';
+  foot.textContent='单位：亿元 · 百分比＝该项 ÷ 资产总计 · '+MODE_LABEL[rawMode]
+    +(mapped? '（资产负债表为时点余额，按'+BS_MODE_NOTE[rawMode]+'列示）':'')
+    +' · 共 '+cols.length+' 个报告期 · '+(showAll?'列示全部科目':'仅列示占比 ≥ 5% 的科目，合计行始终显示')
+    +finNote
+    +((cur.bs.kind&&cur.bs.kind!=='通用')? ' · 「其他（轧差）」＝合计 − 已列明细之和，部分金融科目东财未单独提供时汇总在此行':'')
+    +' · 科目中文名按东方财富字段映射，如与报表原文有出入以报表为准';
+}
+
+function switchTab(t){
+  if(t!== 'is' && t!=='bs') t='is';
+  STATE.tab=t;
+  document.getElementById('tabIS').classList.toggle('on', t==='is');
+  document.getElementById('tabBS').classList.toggle('on', t==='bs');
+  document.getElementById('paneIS').style.display = (t==='is')? '' : 'none';
+  document.getElementById('paneBS').style.display = (t==='bs')? '' : 'none';
+  document.getElementById('notesIS').style.display = (t==='is')? '' : 'none';
+  document.getElementById('notesBS').style.display = (t==='bs')? '' : 'none';
+  if(t==='bs'){
+    document.body.classList.remove('chart-open');
+    ensureBS().then(renderBS);
+  }else{
+    if(STATE.chartKeys.length) document.body.classList.add('chart-open');
+    render();
+  }
+}
+function renderActive(){
+  if(STATE.tab==='bs'){ ensureBS().then(renderBS); return; }
+  render();
+}
 
 /* ============ 趋势图 ============ */
 // 科目调色板：多科目同图时按选中顺序取色（与标的配色分开：单科目时颜色仍代表标的）
@@ -1136,7 +1668,7 @@ async function load(input,opt){
     };
     STATE.list=picked.map(function(p,idx){
       const d=packs[idx];
-      return {raw:d, idx:mkIdx(d), meta:d[0], code:p.nc.code, color:COLORS[idx]||COLORS[COLORS.length-1]};
+      return {raw:d, idx:mkIdx(d), meta:d[0], code:p.nc.code, bs:null, color:COLORS[idx]||COLORS[COLORS.length-1]};
     });
     STATE.showWhich=0;
 
@@ -1145,7 +1677,7 @@ async function load(input,opt){
                   .filter(function(y){ return y>1990; }).sort(function(a,b){ return a-b; });
     if(!years.length) throw new Error('该标的没有可用报告期。');
     fillYears(years,opt.keep,opt.range);
-    render();
+    renderActive();
 
     const org=data[0].ORG_TYPE;
     document.getElementById('hint').textContent=(org&&org!=='通用')
@@ -1189,18 +1721,22 @@ function matrix(){
   });
   return [head].concat(body);
 }
+function activeMatrix(){
+  if(STATE.tab==='bs' && STATE.bsSheet) return {rows:STATE.bsSheet, tag:'资产负债表'};
+  return {rows:matrix(), tag:'利润表模型'};
+}
 document.getElementById('csv').onclick=function(){
-  const m=matrix();
+  const am=activeMatrix(), m=am.rows;
   const csv=m.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\r\n');
   const nm=STATE.list[STATE.showWhich]||STATE.list[0];
-  const name=(nm&&nm.meta? nm.meta.SECURITY_NAME_ABBR+'_'+nm.meta.SECURITY_CODE : 'finance')+'_利润表模型.csv';
+  const name=(nm&&nm.meta? nm.meta.SECURITY_NAME_ABBR+'_'+nm.meta.SECURITY_CODE : 'finance')+'_'+am.tag+'.csv';
   const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
   document.body.appendChild(a); a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1000);
 };
 document.getElementById('tsv').onclick=function(){
-  const m=matrix();
+  const m=activeMatrix().rows;
   const tsv=m.map(r=>r.join('\t')).join('\n');
   const done=()=>{ const b=document.getElementById('tsv'); const o=b.textContent; b.textContent='已复制'; setTimeout(()=>b.textContent=o,1400); };
   if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(tsv).then(done).catch(()=>fallback(tsv)); }
@@ -1272,9 +1808,14 @@ document.addEventListener('click',function(e){
 
 /* ============ 交互 ============ */
 document.getElementById('go').onclick=run;
+document.getElementById('tabIS').onclick=function(){ switchTab('is'); };
+document.getElementById('tabBS').onclick=function(){ switchTab('bs'); };
+document.getElementById('optBSAll').addEventListener('change',function(){
+  if(STATE.list.length && STATE.tab==='bs') renderBS();
+});
 ['from','to','rtype','optAsc','optAmt'].forEach(id=>{
   document.getElementById(id).addEventListener('change',function(){
-    if(STATE.list.length) render();
+    if(STATE.list.length) renderActive();
     if(id==='rtype' && STATE.list.length) syncURL(normCode(codeEl.value)?.code||'');
   });
 });
@@ -1294,6 +1835,7 @@ function syncURL(code){
   if(c2) p.set('code2',c2);
   const c3=codeEl3.value.trim();
   if(c3) p.set('code3',c3);
+  if(STATE.tab==='bs') p.set('tab','bs');
   history.replaceState(null,'','?'+p.toString());
 }
 (function init(){
@@ -1307,7 +1849,10 @@ function syncURL(code){
   const rt=q.get('rtype');
   if(rt && document.querySelector('#rtype option[value="'+rt+'"]')) document.getElementById('rtype').value=rt;
   const range=(q.get('from')&&q.get('to'))?[q.get('from'),q.get('to')]:null;
-  load(code,{range:range});
+  const tb=q.get('tab');
+  load(code,{range:range}).then(function(){
+    if(tb==='bs') switchTab('bs');
+  });
 })();
 </script>
 </body>
