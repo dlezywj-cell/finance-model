@@ -380,8 +380,12 @@ tr.active td.rowlink::after{color:var(--blue)}
     <li><code>其他（轧差）</code>＝该组合计 − 已列明细之和，仅在差额超过 0.05 亿元时出现，用于保证明细与合计对得上；金融类报表东财未单独提供的科目（如保险合同准备金）会汇总在此行。</li>
     <li><code>现金及现金等价物</code>＝货币资金 + 交易性金融资产（含以公允价值计量且其变动计入当期损益的金融资产），属分析口径的「广义现金」，与现金流量表末尾的「现金及现金等价物余额」不完全等同。</li>
     <li><code>营运资本</code>＝流动资产合计 − 流动负债合计。为负说明短期负债超过短期可变现资产，靠长期资金或经营现金流周转。</li>
-    <li class="warnline">这两个指标<b>不受 5% 过滤影响，也不参与涨跌判断</b>，单独放在表格下方「关键指标」块里，<b>列宽按上方表头逐列对齐</b>（横向滚动时同步位移、首列同样固定），金额与占比同时给出。</li>
-    <li>银行、证券、保险的报表科目与制造业完全不同（不区分流动/非流动），页面按东财对应报表取数并单独排序，此时<code>营运资本</code>不适用、不列示；银行报表无「货币资金」科目，<code>现金及现金等价物</code>同样不适用。</li>
+    <li><code>经营性营运资本</code>＝<b>经营性流动资产 − 经营性流动负债</b>，把金融性项目从两端剔除后再看主营占用的净资金：<br>
+      经营性流动资产＝应收票据及应收账款 + 存货 + 预付款项 + 合同资产；<br>
+      经营性流动负债＝应付票据及应付账款 + 合同负债 + 预收款项 + 应付职工薪酬 + 应交税费。<br>
+      货币资金、交易性金融资产、短期借款、一年内到期的非流动负债等不计入，因此它比「营运资本」更能反映上下游占款的真实松紧；为负说明被上下游净占用（先付后收），为正说明净占用别人的资金（先收后付）——正负本身不分好坏，要与同行和历史比。</li>
+    <li class="warnline">这三个指标<b>不受 5% 过滤影响，也不参与涨跌判断</b>，单独放在表格下方「关键指标」块里，<b>列宽按上方表头逐列对齐</b>（横向滚动时同步位移、首列同样固定），金额与占比同时给出。</li>
+    <li>银行、证券、保险的报表科目与制造业完全不同（不区分流动/非流动），页面按东财对应报表取数并单独排序，此时<code>营运资本</code>不适用、不列示；银行报表无「货币资金」科目，<code>现金及现金等价物</code>同样不适用；这类报表也没有存货口径，<code>经营性营运资本</code>一并省略。</li>
     <li>「减：库存股」按减项列示（表中显示为负数）；科目中文名按东方财富字段映射，如与报表原文有出入以报表为准。</li>
   </ol>
 </div>
@@ -800,8 +804,9 @@ const BS_ROWS_GEN=[
 
 // 关键指标：单独成块放在表外，不参与 5% 过滤
 const BS_KPI=[
-  {calc:'CASH', n:'现金及现金等价物', note:'货币资金 + 交易性金融资产'},
-  {calc:'WC',   n:'营运资本',         note:'流动资产合计 − 流动负债合计'}
+  {calc:'CASH', n:'现金及现金等价物',   note:'货币资金 + 交易性金融资产'},
+  {calc:'WC',   n:'营运资本',           note:'流动资产合计 − 流动负债合计'},
+  {calc:'OWC',  n:'经营性营运资本',     note:'经营性流动资产 − 经营性流动负债（去掉货币资金与短期借款）'}
 ];
 
 // 金融业（银行/证券/保险）不区分流动与非流动，科目顺序按金融报表习惯单独排
@@ -930,6 +935,22 @@ function bsCell(rec,row){
     const a=bsNum(rec.TOTAL_CURRENT_ASSETS), b=bsNum(rec.TOTAL_CURRENT_LIAB);
     if(a===null||b===null) return null;             // 金融业无流动/非流动划分
     raw=a-b;
+  }else if(row.calc==='OWC'){
+    // 经营性营运资本：（应收票据及应收账款 + 存货 + 预付款项 + 合同资产）
+    //               −（应付票据及应付账款 + 合同负债 + 预收款项 + 应付职工薪酬 + 应交税费）
+    // 两端都必须取到值才输出，否则银行/证券/保险这类没有存货口径的报表会给出一头空的假数
+    const yi=function(v){ return v===null? null : v/1e8; };
+    const side=function(base, keys){
+      let s=0, any=false;
+      if(base!==null){ s+=base; any=true; }         // base 已是亿元（走 AR/AP 合计字段）
+      keys.forEach(function(k){ const v=bsNum(rec[k]); if(v!==null){ s+=v/1e8; any=true; } });
+      return any? s : null;
+    };
+    const oa=side(bsCell(rec,{calc:'AR'}), ['INVENTORY','PREPAYMENT','CONTRACT_ASSET']);
+    const ol=side(bsCell(rec,{calc:'AP'}), ['CONTRACT_LIAB','ADVANCE_RECEIVABLES','STAFF_SALARY_PAYABLE','TAX_PAYABLE']);
+    if(oa===null||ol===null) return null;
+    const v=oa-ol;
+    return v===0? null : v;                          // 已在亿元单位，不走末尾的 /1e8
   }else if(row.k){
     raw=Array.isArray(row.k)? bsPick(rec,row.k) : bsNum(rec[row.k]);
   }
@@ -1293,10 +1314,12 @@ function renderBS(){
   const mapped=(rawMode!==mode);
   const hasCash=cols.some(function(c){ return bsCell(c.rec,{calc:'CASH'})!==null; });
   const hasWC=cols.some(function(c){ return bsCell(c.rec,{calc:'WC'})!==null; });
+  const hasOWC=cols.some(function(c){ return bsCell(c.rec,{calc:'OWC'})!==null; });
   let finNote='';
-  if(!hasCash && !hasWC) finNote=' · 该报表无「货币资金 / 流动资产」科目：现金及现金等价物、营运资本不适用，故不列示';
-  else if(!hasWC) finNote=' · 该报表不区分流动与非流动，「营运资本」不适用，故不列示';
+  if(!hasCash && !hasWC) finNote=' · 该报表无「货币资金 / 流动资产」科目：现金及现金等价物、营运资本、经营性营运资本均不适用，故不列示';
+  else if(!hasWC) finNote=' · 该报表不区分流动与非流动，「营运资本」「经营性营运资本」不适用，故不列示';
   else if(!hasCash) finNote=' · 该报表无「货币资金」科目，「现金及现金等价物」不适用，故不列示';
+  else if(!hasOWC) finNote=' · 该报表未见存货 / 预付款项等经营性科目，「经营性营运资本」不适用，故不列示';
   foot.textContent='单位：亿元 · 百分比＝该项 ÷ 资产总计 · '+MODE_LABEL[rawMode]
     +(mapped? '（资产负债表为时点余额，按'+BS_MODE_NOTE[rawMode]+'列示）':'')
     +' · 共 '+cols.length+' 个报告期 · '+(showAll?'列示全部科目':'仅列示占比 ≥ 5% 的科目，合计行始终显示')
