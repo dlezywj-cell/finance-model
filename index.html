@@ -1243,6 +1243,7 @@ function switchTab(t){
     if(STATE.chartKeys.length) document.body.classList.add('chart-open');
     render();
   }
+  if(STATE.list.length) syncURL(normCode(codeEl.value)?.code||STATE.list[0].code||'');
 }
 function renderActive(){
   if(STATE.tab==='bs'){ ensureBS().then(renderBS); return; }
