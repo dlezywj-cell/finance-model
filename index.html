@@ -178,17 +178,29 @@ body.chart-open #foot{display:none}
 @media (max-width:760px){body.chart-open .scroll{max-height:none;min-height:0}}
 .chart-card{background:var(--card);border-radius:10px;box-shadow:0 2px 5px rgba(0,0,0,.05);margin-top:14px;overflow:hidden;display:none}
 .chart-card.on{display:block}
-.chart-head{display:flex;align-items:center;gap:10px;padding:12px 16px 8px;border-bottom:1px solid var(--line)}
-.chart-title{font-size:13.5px;font-weight:600;color:#1c2430}
-.chart-sub{font-size:11.5px;color:var(--txt3);margin-left:8px}
-.chart-tag{font-size:10.5px;padding:1px 7px;border-radius:20px;background:#eef2f7;color:#54627a;margin-left:8px}
-.chart-legend{display:flex;gap:14px;align-items:center;margin-left:10px}
+.chart-head{display:flex;align-items:flex-start;gap:12px;padding:12px 16px 0}
+.ch-main{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.ch-acts{flex:0 0 auto;display:flex;align-items:center;gap:2px}
+.chart-title{font-size:13.5px;font-weight:600;color:#1c2430;line-height:1.5}
+.chart-sub{font-size:11.5px;color:var(--txt3)}
+.chart-tag{font-size:10.5px;padding:1px 7px;border-radius:20px;background:#eef2f7;color:#54627a}
+.chart-legend{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:0 16px 8px;margin-top:2px}
 .chart-legend span{display:flex;align-items:center;gap:5px;font-size:11.5px;color:#5b6a82;white-space:nowrap}
-.chart-legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.chart-legend i{width:11px;height:11px;border-radius:3px;display:inline-block;flex:0 0 auto}
 .swap-btn{appearance:none;border:1px solid var(--line2);background:#fff;color:#54627a;font-size:11.5px;padding:2px 9px;border-radius:20px;cursor:pointer;font-family:inherit}
 .swap-btn:hover{background:#f2f6fc;border-color:#c3d4ea;color:var(--blue-d)}
-.chart-close{margin-left:auto;appearance:none;border:0;background:transparent;color:#9aa6b8;font-size:20px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:4px}
+.chart-clear{
+  flex:0 0 auto;appearance:none;border:1px solid var(--line2);background:#fff;color:#54627a;
+  font-size:11.5px;line-height:1.5;padding:2px 10px 3px;border-radius:20px;cursor:pointer;font-family:inherit;
+  display:inline-flex;align-items:center;gap:5px;white-space:nowrap;transition:.15s;
+}
+.chart-clear:hover{background:#fdf3f3;border-color:#f0c4c4;color:#b02a37}
+.chart-clear b{font-family:var(--mono);font-weight:600;font-size:11.5px;color:#8a94a6}
+.chart-clear:hover b{color:#b02a37}
+.chart-close{margin-left:6px;appearance:none;border:0;background:transparent;color:#9aa6b8;font-size:20px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:4px}
 .chart-close:hover{background:#f0f3f7;color:#495057}
+.chart-head{border-bottom:0}
+.chart-legend{border-bottom:1px solid var(--line)}
 #chartBody{padding:6px 10px 12px;position:relative}
 #chartBody svg{display:block}
 /* 悬停提示 */
@@ -328,12 +340,17 @@ tr.active td.rowlink::after{color:var(--blue)}
 
   <div class="chart-card" id="chartCard">
     <div class="chart-head">
-      <span class="chart-title" id="chartTitle">—</span>
-      <span class="chart-sub" id="chartSub"></span>
-      <span class="chart-tag" id="chartTag"></span>
-      <span class="chart-legend" id="chartLegend"></span>
-      <button class="chart-close" id="chartClose" title="关闭">×</button>
+      <div class="ch-main">
+        <span class="chart-title" id="chartTitle">—</span>
+        <span class="chart-sub" id="chartSub"></span>
+        <span class="chart-tag" id="chartTag"></span>
+      </div>
+      <div class="ch-acts">
+        <button class="chart-clear" id="chartClear" title="取消全部已选科目（Esc）">清空作图</button>
+        <button class="chart-close" id="chartClose" title="收起图表（同时取消全部科目）">×</button>
+      </div>
     </div>
+    <div class="chart-legend" id="chartLegend"></div>
     <div id="chartBody"></div>
   </div>
 </div>
@@ -1357,12 +1374,20 @@ const SUBJ_COLORS=['#007bff','#f59e0b','#8b5cf6','#ec4899','#0d9488','#64748b'];
 const MAX_KEYS=6;
 const unitOf=t=> t==='amt'? '亿元' : (t==='pp'? 'pp' : '%');
 
+function paintClear(){
+  const b=document.getElementById('chartClear');
+  if(!b) return;
+  const n=STATE.chartKeys.length;
+  b.innerHTML='清空作图'+(n? '（<b>'+n+'</b>）' : '');
+  b.style.display=n? '' : 'none';
+}
 function closeChart(){
   STATE.chartKeys=[];
   document.body.classList.remove('chart-open');
   const card=document.getElementById('chartCard');
   if(card) card.classList.remove('on');
   document.querySelectorAll('#tbl tr.active').forEach(function(tr){ tr.classList.remove('active'); });
+  paintClear();
 }
 function paintActive(){
   document.querySelectorAll('#tbl tr.active').forEach(function(tr){ tr.classList.remove('active'); });
@@ -1387,6 +1412,7 @@ function toggleChart(k){
     STATE.chartKeys.push(k);
   }
   paintActive();
+  paintClear();
   if(!STATE.chartKeys.length){ closeChart(); return; }
   drawChart();
   const card=document.getElementById('chartCard');
@@ -1684,6 +1710,13 @@ document.getElementById('tbl').addEventListener('click',function(e){
   toggleChart(td.dataset.k);
 });
 document.getElementById('chartClose').onclick=closeChart;
+document.getElementById('chartClear').onclick=function(){ closeChart(); };
+// Esc 一键取消全部作图（搜索建议展开时先让建议自己收起，不抢这一下）
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Escape') return;
+  if(document.querySelector('.sug.on')) return;
+  if(STATE.chartKeys.length) closeChart();
+});
 
 let rzTimer=null;
 window.addEventListener('resize',function(){
