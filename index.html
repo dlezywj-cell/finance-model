@@ -158,9 +158,13 @@ body.chart-open #foot2{display:none}
 .kpi-hd span{font-size:11.5px;color:var(--txt3);font-weight:400;margin-left:8px}
 #kpiScroll{overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}
 #kpiScroll::-webkit-scrollbar{height:0;display:none}
-.kpi-grid{display:block}
-.kg-row{display:grid;align-items:stretch;border-top:1px solid #f2f4f7}
+.kpi-grid{display:block;min-width:100%}
+.kg-row{display:grid;align-items:stretch;border-top:1px solid #f2f4f7;cursor:pointer;transition:background .12s}
 .kg-row:first-child{border-top:0}
+.kg-row:hover{background:#f7fafe}
+.kg-row.active{background:#e2eeff}
+.kg-row.active .kg-name{background:#e2eeff;color:#0f3f78;box-shadow:inset 3px 0 0 var(--blue)}
+.kg-row.active .kg-c{color:#0f3f78}
 .kg-name{
   position:sticky;left:0;z-index:2;background:var(--card);padding:7px 8px;
   font-size:12.5px;color:#12365f;font-weight:600;border-right:1px solid var(--line2);
@@ -426,7 +430,7 @@ tr.active td.rowlink::after{color:var(--blue)}
       经营性流动资产＝应收票据及应收账款 + 存货 + 预付款项 + 合同资产；<br>
       经营性流动负债＝应付票据及应付账款 + 合同负债 + 预收款项 + 应付职工薪酬 + 应交税费。<br>
       货币资金、交易性金融资产、短期借款、一年内到期的非流动负债等不计入，因此它比「营运资本」更能反映上下游占款的真实松紧。<b>为正</b>＝经营性流动资产大于经营性流动负债，钱主要压在应收与存货上，是被上下游净占用（先备货、后收款）；<b>为负</b>＝经营性流动负债大于经营性流动资产，靠应付与预收周转，是净占用上下游的资金（先拿货、后付款）。正负本身不分好坏：为正要警惕库存积压与回款变慢，为负要警惕对供应商占款过重、链条一紧就断，都得跟同行和历史比。</li>
-    <li>点击左侧任意科目名即可绘图，<b>可连续点击多行叠加对比</b>（再点一次取消，最多 6 个）；工具栏可切换「金额 / 占比」两种作图口径，金额为柱状图、占比为折线图（%）。合计行同样可以画，用来做规模对比。</li>
+    <li>点击左侧任意科目名即可绘图，<b>可连续点击多行叠加对比</b>（再点一次取消，最多 6 个）；工具栏可切换「金额 / 占比」两种作图口径，金额为柱状图、占比为折线图（%）。合计行同样可以画，用来做规模对比；表格下方「关键指标」卡片里的现金及现金等价物、营运资本、经营性营运资本三行<b>同样可点击</b>，与表格科目共用同一个选择列表。</li>
     <li class="warnline">这三个指标<b>不受 5% 过滤影响，也不参与涨跌判断</b>，单独放在表格下方「关键指标」块里，<b>列宽按上方表头逐列对齐</b>（横向滚动时同步位移、首列同样固定），金额与占比同时给出。</li>
     <li>银行、证券、保险的报表科目与制造业完全不同（不区分流动/非流动），页面按东财对应报表取数并单独排序，此时<code>营运资本</code>不适用、不列示；银行报表无「货币资金」科目，<code>现金及现金等价物</code>同样不适用；这类报表也没有存货口径，<code>经营性营运资本</code>一并省略。</li>
     <li>「减：库存股」按减项列示（表中显示为负数）；科目中文名按东方财富字段映射，如与报表原文有出入以报表为准。</li>
@@ -1333,16 +1337,15 @@ function renderBS(){
   const tbl=document.getElementById('tbl2');
   tbl.innerHTML=html;
   STATE.bsSheet=sheet;
-  paintActiveBS();
 
   // 关键指标：表外单独成块，始终可见，不受 5% 过滤与表格滚动影响
   // 列宽不写死，渲染后按主表表头实测宽度逐列对齐（见 syncKpiCols）
   let kpi='', anyKpi=false;
-  BS_KPI.forEach(function(k){
+  BS_KPI.forEach(function(k,ki){
     const vals=cols.map(function(c){ const v=bsCell(c.rec,k); return {v:v, p:pctOf(v,c.rec)}; });
     if(!vals.some(function(it){ return it.v!==null; })) return;
     anyKpi=true;
-    kpi+='<div class="kg-row"><div class="kg-name">'+k.n+'<small>'+k.note+'</small></div>';
+    kpi+='<div class="kg-row" data-kpi="'+ki+'"><div class="kg-name">'+k.n+'<small>'+k.note+'</small></div>';
     vals.forEach(function(it){
       kpi+='<div class="kg-c'+(it.v===null?' na':'')+'">'+(it.v===null?'—':it.v.toFixed(2))
         +'<span>'+(it.p===null?'—':it.p.toFixed(2)+'%')+'</span></div>';
@@ -1350,10 +1353,11 @@ function renderBS(){
     kpi+='</div>';
   });
   document.getElementById('kpiBox').innerHTML= anyKpi
-    ? '<div class="kpi-card"><div class="kpi-hd">关键指标<span>金额单位亿元 · 下方小字为占总资产比例</span></div>'
+    ? '<div class="kpi-card"><div class="kpi-hd">关键指标<span>金额单位亿元 · 下方小字为占总资产比例 · 点击任一行可绘图</span></div>'
       +'<div id="kpiScroll"><div class="kpi-grid" id="kpiGrid">'+kpi+'</div></div></div>'
     : '';
   syncKpiCols();
+  paintActiveBS();
   paintMeta(cur, cols, MODE_LABEL[rawMode], {fin:(cur.bs.kind&&cur.bs.kind!=='通用')?cur.bs.kind:''});
 
   const mapped=(rawMode!==mode);
@@ -1415,7 +1419,7 @@ function closeChart(){
   document.body.classList.remove('chart-open');
   const card=document.getElementById('chartCard');
   if(card) card.classList.remove('on');
-  document.querySelectorAll('#tbl tr.active, #tbl2 tr.active').forEach(function(tr){ tr.classList.remove('active'); });
+  document.querySelectorAll('#tbl tr.active, #tbl2 tr.active, #kpiBox .kg-row.active').forEach(function(tr){ tr.classList.remove('active'); });
   paintClear();
 }
 function paintActive(){
@@ -1532,15 +1536,28 @@ function drawChart(){
 }
 
 /* ===== 资产负债表作图：与利润表共用绘图内核，但列是时点、序列只来自科目 ===== */
+// 选中键：表格行 'r22'（ROWSBS 下标），关键指标 'k1'（BS_KPI 下标），两套共用同一个选中列表
+function bsRowOf(key){
+  if(!key) return null;
+  const c=key.charAt(0), i=+key.slice(1);
+  if(c==='k') return BS_KPI[i]||null;
+  if(c==='r') return (STATE.bsRows||[])[i]||null;
+  return null;
+}
 function paintActiveBS(){
-  document.querySelectorAll('#tbl2 tr.active').forEach(function(tr){ tr.classList.remove('active'); });
-  STATE.bsKeys.forEach(function(ri){
-    const td=document.querySelector('#tbl2 td[data-ri="'+ri+'"]');
-    if(td) td.parentNode.classList.add('active');
+  document.querySelectorAll('#tbl2 tr.active, #kpiBox .kg-row.active').forEach(function(tr){ tr.classList.remove('active'); });
+  STATE.bsKeys.forEach(function(key){
+    if(key.charAt(0)==='r'){
+      const td=document.querySelector('#tbl2 td[data-ri="'+key.slice(1)+'"]');
+      if(td) td.parentNode.classList.add('active');
+    }else{
+      const row=document.querySelector('#kpiBox .kg-row[data-kpi="'+key.slice(1)+'"]');
+      if(row) row.classList.add('active');
+    }
   });
 }
-function toggleBSChart(ri){
-  const at=STATE.bsKeys.indexOf(ri);
+function toggleBSChart(key){
+  const at=STATE.bsKeys.indexOf(key);
   if(at>=0){
     STATE.bsKeys.splice(at,1);
   }else{
@@ -1548,7 +1565,7 @@ function toggleBSChart(ri){
       flashMsg('一张图最多叠 '+MAX_KEYS+' 个科目，先取消一个再选');
       return;
     }
-    STATE.bsKeys.push(ri);
+    STATE.bsKeys.push(key);
   }
   paintActiveBS(); paintClear();
   if(!STATE.bsKeys.length){ closeChart(); return; }
@@ -1557,13 +1574,13 @@ function toggleBSChart(ri){
 function drawChartBS(noScroll){
   const cols=STATE.bsCols||[], rows=STATE.bsRows||[];
   const host=document.getElementById('chartBody'), card=document.getElementById('chartCard');
-  STATE.bsKeys=STATE.bsKeys.filter(function(ri){
-    const r=rows[ri]; return r && !r.sec && !r.grp && !r.anchor;
+  STATE.bsKeys=STATE.bsKeys.filter(function(key){
+    const r=bsRowOf(key); return r && !r.sec && !r.grp && !r.anchor;
   });
   if(!STATE.bsKeys.length || !cols.length){ closeChart(); return; }
   const pct=(STATE.bsChartMode==='pct');
-  const series=STATE.bsKeys.map(function(ri,i){
-    const r=rows[ri];
+  const series=STATE.bsKeys.map(function(key,i){
+    const r=bsRowOf(key);
     const vals=cols.map(function(c){
       const v=bsCell(c.rec,r);
       if(v===null) return null;
@@ -1815,7 +1832,12 @@ document.getElementById('tbl').addEventListener('click',function(e){
 document.getElementById('tbl2').addEventListener('click',function(e){
   const td=e.target.closest('td.rowlink');
   if(!td || td.dataset.ri===undefined) return;
-  toggleBSChart(+td.dataset.ri);
+  toggleBSChart('r'+td.dataset.ri);
+});
+document.getElementById('kpiBox').addEventListener('click',function(e){
+  const row=e.target.closest('.kg-row');
+  if(!row || row.dataset.kpi===undefined) return;
+  toggleBSChart('k'+row.dataset.kpi);
 });
 document.getElementById('bsMode').addEventListener('click',function(e){
   const b=e.target.closest('.seg-b');
