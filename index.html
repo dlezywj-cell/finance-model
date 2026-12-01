@@ -137,6 +137,17 @@ tfoot td{padding:8px 10px;font-size:11.5px;color:var(--txt3);background:#fcfcfd;
 /* 资产负债表 */
 .bstools{display:flex;align-items:center;gap:14px;justify-content:space-between;padding:9px 14px;border-bottom:1px solid var(--line);background:#fbfcfe}
 .bstip{font-size:11.5px;color:var(--txt3)}
+.bstip b{color:#41506b;font-weight:600}
+.bstools-r{display:flex;align-items:center;gap:14px;flex:0 0 auto}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden;background:#fff}
+.seg-b{appearance:none;border:0;background:transparent;color:#54627a;font-size:11.5px;font-family:inherit;
+  padding:3px 11px;cursor:pointer;line-height:1.5;transition:.12s}
+.seg-b+.seg-b{border-left:1px solid var(--line2)}
+.seg-b:hover{background:#f4f7fb;color:var(--blue-d)}
+.seg-b.on{background:var(--blue);color:#fff}
+body.chart-open #scroll2{max-height:calc(100vh - 820px);min-height:180px}
+body.chart-open #foot2{display:none}
+@media (max-width:760px){body.chart-open #scroll2{max-height:none;min-height:0}}
 #tbl2 thead th{height:34px;padding:6px 8px;text-align:center;font-size:12px}
 #tbl2 thead th:first-child{text-align:left}
 #tbl2 thead th.bamt{border-left:1px solid #e3e9f1}
@@ -199,6 +210,10 @@ body.chart-open #foot{display:none}
 .chart-clear:hover b{color:#b02a37}
 .chart-close{margin-left:6px;appearance:none;border:0;background:transparent;color:#9aa6b8;font-size:20px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:4px}
 .chart-close:hover{background:#f0f3f7;color:#495057}
+.toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:rgba(24,32,44,.94);color:#fff;
+  font-size:12.5px;line-height:1.5;padding:9px 16px;border-radius:8px;z-index:99;pointer-events:none;
+  box-shadow:0 8px 24px rgba(16,24,40,.24);opacity:0;transition:opacity .18s}
+.toast.on{opacity:1}
 .chart-head{border-bottom:0}
 .chart-legend{border-bottom:1px solid var(--line)}
 #chartBody{padding:6px 10px 12px;position:relative}
@@ -338,34 +353,41 @@ tr.active td.rowlink::after{color:var(--blue)}
 <div id="paneIS">
   <div class="wrap"><div id="msg" style="display:none"></div><div class="scroll" id="scroll" style="display:none"><table id="tbl"></table></div></div>
 
-  <div class="chart-card" id="chartCard">
-    <div class="chart-head">
-      <div class="ch-main">
-        <span class="chart-title" id="chartTitle">—</span>
-        <span class="chart-sub" id="chartSub"></span>
-        <span class="chart-tag" id="chartTag"></span>
-      </div>
-      <div class="ch-acts">
-        <button class="chart-clear" id="chartClear" title="取消全部已选科目（Esc）">清空作图</button>
-        <button class="chart-close" id="chartClose" title="收起图表（同时取消全部科目）">×</button>
-      </div>
-    </div>
-    <div class="chart-legend" id="chartLegend"></div>
-    <div id="chartBody"></div>
-  </div>
 </div>
 
 <div id="paneBS" style="display:none">
   <div class="wrap">
     <div class="bstools">
-      <span class="bstip">金额单位亿元；百分比＝该项 ÷ 资产总计，默认只列示占比 ≥ 5% 的科目，合计行始终显示</span>
-      <label class="chk"><input type="checkbox" id="optBSAll"> 显示全部科目</label>
+      <span class="bstip">金额单位亿元；百分比＝该项 ÷ 资产总计，默认只列示占比 ≥ 5% 的科目 · <b>点击左侧科目名可绘图</b>（可多选叠加）</span>
+      <div class="bstools-r">
+        <div class="seg" id="bsMode" title="作图口径">
+          <button class="seg-b on" data-mode="amt">金额</button>
+          <button class="seg-b" data-mode="pct">占比</button>
+        </div>
+        <label class="chk"><input type="checkbox" id="optBSAll"> 显示全部科目</label>
+      </div>
     </div>
     <div id="msg2" style="display:none"></div>
     <div class="scroll" id="scroll2" style="display:none"><table id="tbl2"></table></div>
   </div>
   <div id="kpiBox"></div>
   <div id="foot2"></div>
+</div>
+
+<div class="chart-card" id="chartCard">
+  <div class="chart-head">
+    <div class="ch-main">
+      <span class="chart-title" id="chartTitle">—</span>
+      <span class="chart-sub" id="chartSub"></span>
+      <span class="chart-tag" id="chartTag"></span>
+    </div>
+    <div class="ch-acts">
+      <button class="chart-clear" id="chartClear" title="取消全部已选科目（Esc）">清空作图</button>
+      <button class="chart-close" id="chartClose" title="收起图表（同时取消全部科目）">×</button>
+    </div>
+  </div>
+  <div class="chart-legend" id="chartLegend"></div>
+  <div id="chartBody"></div>
 </div>
 
 <div class="notes" id="notesIS">
@@ -401,6 +423,7 @@ tr.active td.rowlink::after{color:var(--blue)}
       经营性流动资产＝应收票据及应收账款 + 存货 + 预付款项 + 合同资产；<br>
       经营性流动负债＝应付票据及应付账款 + 合同负债 + 预收款项 + 应付职工薪酬 + 应交税费。<br>
       货币资金、交易性金融资产、短期借款、一年内到期的非流动负债等不计入，因此它比「营运资本」更能反映上下游占款的真实松紧。<b>为正</b>＝经营性流动资产大于经营性流动负债，钱主要压在应收与存货上，是被上下游净占用（先备货、后收款）；<b>为负</b>＝经营性流动负债大于经营性流动资产，靠应付与预收周转，是净占用上下游的资金（先拿货、后付款）。正负本身不分好坏：为正要警惕库存积压与回款变慢，为负要警惕对供应商占款过重、链条一紧就断，都得跟同行和历史比。</li>
+    <li>点击左侧任意科目名即可绘图，<b>可连续点击多行叠加对比</b>（再点一次取消，最多 6 个）；工具栏可切换「金额 / 占比」两种作图口径，金额为柱状图、占比为折线图（%）。合计行同样可以画，用来做规模对比。</li>
     <li class="warnline">这三个指标<b>不受 5% 过滤影响，也不参与涨跌判断</b>，单独放在表格下方「关键指标」块里，<b>列宽按上方表头逐列对齐</b>（横向滚动时同步位移、首列同样固定），金额与占比同时给出。</li>
     <li>银行、证券、保险的报表科目与制造业完全不同（不区分流动/非流动），页面按东财对应报表取数并单独排序，此时<code>营运资本</code>不适用、不列示；银行报表无「货币资金」科目，<code>现金及现金等价物</code>同样不适用；这类报表也没有存货口径，<code>经营性营运资本</code>一并省略。</li>
     <li>「减：库存股」按减项列示（表中显示为负数）；科目中文名按东方财富字段映射，如与报表原文有出入以报表为准。</li>
@@ -416,7 +439,7 @@ const SUG_TOKEN='D43BF722C8E33BDC906FB84D85E326E8';
 const NOW=new Date().getFullYear();
 // 颜色按输入顺序绑定到股票本身：第1只蓝、第2只橙、第3只紫，切换显示对象时不跳色
 const COLORS=['#007bff','#f59e0b','#8b5cf6'];
-let STATE={list:[],showWhich:0,cols:null,others:[],chartKeys:[],tab:'is'};
+let STATE={list:[],showWhich:0,cols:null,others:[],chartKeys:[],tab:'is',bsCols:null,bsRows:null,bsKeys:[],bsChartMode:'amt'};
 
 /* ============ JSONP ============ */
 let seq=0;
@@ -1113,7 +1136,7 @@ function render(){
   // 图表跟随当前口径重绘；被隐藏或不存在的科目直接剔除
   if(STATE.chartKeys.length){
     STATE.chartKeys=STATE.chartKeys.filter(function(k){ return rows.some(function(x){ return x.k===k; }); });
-    if(STATE.chartKeys.length) drawChart(); else closeChart();
+    if(STATE.chartKeys.length) drawChart(); else { hideChart(); paintClear(); }
   }
 }
 const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
@@ -1257,7 +1280,8 @@ function renderBS(){
     return s;
   }
 
-  ROWSBS.forEach(function(row){
+  STATE.bsCols=cols; STATE.bsRows=ROWSBS;
+  ROWSBS.forEach(function(row,ri){
     if(row.anchor) return;          // 仅作分组锚点，不渲染
     // 小节标题
     if(row.sec){
@@ -1288,7 +1312,7 @@ function renderBS(){
           sheet.push(['其他（轧差）'].concat(flat(gaps)));
         }
       }
-      html+='<tr class="'+(row.tot?'tot':'sum')+'"><td>'+row.n+'</td>'+cellsFor(vals)+'</tr>';
+      html+='<tr class="'+(row.tot?'tot':'sum')+'"><td class="rowlink" data-ri="'+ri+'">'+row.n+'</td>'+cellsFor(vals)+'</tr>';
       sheet.push([row.n].concat(flat(vals)));
       return;
     }
@@ -1298,7 +1322,7 @@ function renderBS(){
       if(!big) return;
     }
     const cls=[row.kpi?'kpi':'', row.always?'kpirow':''].join(' ').trim();
-    html+='<tr'+(row.always?' class="kpirow"':'')+'><td>'+(row.kpi?'◆ ':'')+row.n+'</td>'+cellsFor(vals,cls)+'</tr>';
+    html+='<tr'+(row.always?' class="kpirow"':'')+'><td class="rowlink" data-ri="'+ri+'">'+(row.kpi?'◆ ':'')+row.n+'</td>'+cellsFor(vals,cls)+'</tr>';
     sheet.push([row.n].concat(flat(vals)));
   });
   html+='</tbody>';
@@ -1306,6 +1330,7 @@ function renderBS(){
   const tbl=document.getElementById('tbl2');
   tbl.innerHTML=html;
   STATE.bsSheet=sheet;
+  paintActiveBS();
 
   // 关键指标：表外单独成块，始终可见，不受 5% 过滤与表格滚动影响
   // 列宽不写死，渲染后按主表表头实测宽度逐列对齐（见 syncKpiCols）
@@ -1343,6 +1368,7 @@ function renderBS(){
     +finNote
     +((cur.bs.kind&&cur.bs.kind!=='通用')? ' · 「其他（轧差）」＝合计 − 已列明细之和，部分金融科目东财未单独提供时汇总在此行':'')
     +' · 科目中文名按东方财富字段映射，如与报表原文有出入以报表为准';
+  if(STATE.bsKeys.length) drawChartBS(true);
 }
 
 function switchTab(t){
@@ -1355,12 +1381,12 @@ function switchTab(t){
   document.getElementById('notesIS').style.display = (t==='is')? '' : 'none';
   document.getElementById('notesBS').style.display = (t==='bs')? '' : 'none';
   if(t==='bs'){
-    document.body.classList.remove('chart-open');
-    ensureBS().then(renderBS);
+    ensureBS().then(function(){ renderBS(); redrawActive(); });
   }else{
-    if(STATE.chartKeys.length) document.body.classList.add('chart-open');
     render();
+    redrawActive();
   }
+  paintClear();
   if(STATE.list.length) syncURL(normCode(codeEl.value)?.code||STATE.list[0].code||'');
 }
 function renderActive(){
@@ -1377,16 +1403,16 @@ const unitOf=t=> t==='amt'? '亿元' : (t==='pp'? 'pp' : '%');
 function paintClear(){
   const b=document.getElementById('chartClear');
   if(!b) return;
-  const n=STATE.chartKeys.length;
+  const n=(STATE.tab==='bs')? STATE.bsKeys.length : STATE.chartKeys.length;
   b.innerHTML='清空作图'+(n? '（<b>'+n+'</b>）' : '');
   b.style.display=n? '' : 'none';
 }
 function closeChart(){
-  STATE.chartKeys=[];
+  STATE.chartKeys=[]; STATE.bsKeys=[];
   document.body.classList.remove('chart-open');
   const card=document.getElementById('chartCard');
   if(card) card.classList.remove('on');
-  document.querySelectorAll('#tbl tr.active').forEach(function(tr){ tr.classList.remove('active'); });
+  document.querySelectorAll('#tbl tr.active, #tbl2 tr.active').forEach(function(tr){ tr.classList.remove('active'); });
   paintClear();
 }
 function paintActive(){
@@ -1402,11 +1428,7 @@ function toggleChart(k){
     STATE.chartKeys.splice(at,1);
   }else{
     if(STATE.chartKeys.length>=MAX_KEYS){
-      const hint=document.getElementById('hint');
-      const keep=hint.textContent;
-      hint.textContent='一张图最多叠 '+MAX_KEYS+' 个科目，先取消一个再选';
-      clearTimeout(hint._t);
-      hint._t=setTimeout(function(){ hint.textContent=keep; },2600);
+      flashMsg('一张图最多叠 '+MAX_KEYS+' 个科目，先取消一个再选');
       return;
     }
     STATE.chartKeys.push(k);
@@ -1497,6 +1519,87 @@ function drawChart(){
     });
   }
 
+  const title=single? series[0].label : keys.map(function(k){ return rowOf(k).n; }).join(' + ');
+  const sub=cols[0].label+' → '+cols[cols.length-1].label+' · '+cols.length+' 个报告期'
+    + (single
+        ? (series.length>1? ' · '+series.length+' 只标的':'')
+        : ' · '+series.length+' 个科目 · '+(curName||'当前标的'));
+
+  paintSeries(host, cols, series, single, title, sub);
+}
+
+/* ===== 资产负债表作图：与利润表共用绘图内核，但列是时点、序列只来自科目 ===== */
+function paintActiveBS(){
+  document.querySelectorAll('#tbl2 tr.active').forEach(function(tr){ tr.classList.remove('active'); });
+  STATE.bsKeys.forEach(function(ri){
+    const td=document.querySelector('#tbl2 td[data-ri="'+ri+'"]');
+    if(td) td.parentNode.classList.add('active');
+  });
+}
+function toggleBSChart(ri){
+  const at=STATE.bsKeys.indexOf(ri);
+  if(at>=0){
+    STATE.bsKeys.splice(at,1);
+  }else{
+    if(STATE.bsKeys.length>=MAX_KEYS){
+      flashMsg('一张图最多叠 '+MAX_KEYS+' 个科目，先取消一个再选');
+      return;
+    }
+    STATE.bsKeys.push(ri);
+  }
+  paintActiveBS(); paintClear();
+  if(!STATE.bsKeys.length){ closeChart(); return; }
+  drawChartBS();
+}
+function drawChartBS(noScroll){
+  const cols=STATE.bsCols||[], rows=STATE.bsRows||[];
+  const host=document.getElementById('chartBody'), card=document.getElementById('chartCard');
+  STATE.bsKeys=STATE.bsKeys.filter(function(ri){
+    const r=rows[ri]; return r && !r.sec && !r.grp && !r.anchor;
+  });
+  if(!STATE.bsKeys.length || !cols.length){ closeChart(); return; }
+  const pct=(STATE.bsChartMode==='pct');
+  const series=STATE.bsKeys.map(function(ri,i){
+    const r=rows[ri];
+    const vals=cols.map(function(c){
+      const v=bsCell(c.rec,r);
+      if(v===null) return null;
+      if(!pct) return v;
+      const t=bsTotal(c.rec);
+      return (t===null||!t)? null : v/t*100;
+    });
+    return {name:r.n, label:r.n, color:SUBJ_COLORS[i%SUBJ_COLORS.length], kind:(pct?'pct':'amt'), vals:vals};
+  });
+  card.classList.add('on');
+  document.body.classList.add('chart-open');
+  const sm=STATE.list[Math.min(Math.max(STATE.showWhich,0),Math.max(0,STATE.list.length-1))]||{};
+  const nm=(sm.meta&&sm.meta.SECURITY_NAME_ABBR)||'';
+  const title=series.map(function(e){ return e.name; }).join(' + ');
+  const sub=cols[0].label+' → '+cols[cols.length-1].label+' · '+cols.length+' 个报告期 · '+series.length+' 个科目'
+    + (nm? ' · '+nm : '');
+  paintSeries(host, cols, series, series.length===1, title, sub);
+  if(!noScroll) setTimeout(function(){ card.scrollIntoView({behavior:'smooth',block:'nearest'}); },40);
+}
+function hideChart(){
+  document.body.classList.remove('chart-open');
+  const card=document.getElementById('chartCard');
+  if(card) card.classList.remove('on');
+}
+// 按当前页签重绘（没有选中就只收起卡片，不清空另一页的选择）
+function redrawActive(){
+  if(STATE.tab==='bs'){ if(STATE.bsKeys.length) drawChartBS(); else hideChart(); }
+  else { if(STATE.chartKeys.length) drawChart(); else hideChart(); }
+  paintClear();
+}
+let toastEl=null, toastT=null;
+function flashMsg(t){
+  if(!toastEl){ toastEl=document.createElement('div'); toastEl.className='toast'; document.body.appendChild(toastEl); }
+  toastEl.textContent=t; toastEl.classList.add('on');
+  clearTimeout(toastT); toastT=setTimeout(function(){ toastEl.classList.remove('on'); },2200);
+}
+
+// 通用绘图内核：利润表与资产负债表共用（series 的 kind 决定柱/线：amt=柱，pct/pp=线）
+function paintSeries(host, cols, series, single, title, sub){
   const amts=series.filter(function(e){ return e.kind==='amt'; });
   const pcts=series.filter(function(e){ return e.kind!=='amt'; });
   const dual=amts.length>0 && pcts.length>0;   // 金额 + 比率 → 双坐标
@@ -1522,13 +1625,8 @@ function drawChart(){
   const scR=dual? makeScale(poolR,false, tall?6:5) : null;
 
   // 标题 / 副标题 / 标签
-  document.getElementById('chartTitle').textContent=
-    single? series[0].label : keys.map(function(k){ return rowOf(k).n; }).join(' + ');
-  document.getElementById('chartSub').textContent=
-    cols[0].label+' → '+cols[cols.length-1].label+' · '+cols.length+' 个报告期'
-    + (single
-        ? (series.length>1? ' · '+series.length+' 只标的':'')
-        : ' · '+series.length+' 个科目 · '+(curName||'当前标的'));
+  document.getElementById('chartTitle').textContent=title;
+  document.getElementById('chartSub').textContent=sub;
   document.getElementById('chartTag').textContent=
     dual? ('柱+线 · 左轴 亿元 / 右轴 '+unitOf(pcts[0].kind))
         : (amts.length? '柱状图 · 亿元' : '折线图 · '+unitOf(pcts[0].kind));
@@ -1704,10 +1802,24 @@ function drawChart(){
   hitEl.addEventListener('mouseleave',hideTip);
 }
 
+
+
 document.getElementById('tbl').addEventListener('click',function(e){
   const td=e.target.closest('td.rowlink');
   if(!td || !td.dataset.k) return;
   toggleChart(td.dataset.k);
+});
+document.getElementById('tbl2').addEventListener('click',function(e){
+  const td=e.target.closest('td.rowlink');
+  if(!td || td.dataset.ri===undefined) return;
+  toggleBSChart(+td.dataset.ri);
+});
+document.getElementById('bsMode').addEventListener('click',function(e){
+  const b=e.target.closest('.seg-b');
+  if(!b) return;
+  STATE.bsChartMode=b.dataset.mode;
+  [].slice.call(this.querySelectorAll('.seg-b')).forEach(function(x){ x.classList.toggle('on', x===b); });
+  if(STATE.bsKeys.length) drawChartBS();
 });
 document.getElementById('chartClose').onclick=closeChart;
 document.getElementById('chartClear').onclick=function(){ closeChart(); };
@@ -1721,7 +1833,7 @@ document.addEventListener('keydown',function(e){
 let rzTimer=null;
 window.addEventListener('resize',function(){
   clearTimeout(rzTimer);
-  rzTimer=setTimeout(function(){ if(STATE.chartKeys.length) drawChart(); },180);
+  rzTimer=setTimeout(function(){ redrawActive(); },180);
 });
 
 
