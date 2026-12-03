@@ -2379,8 +2379,11 @@ document.addEventListener('click',function(e){
 
 /* ============ 交互 ============ */
 document.getElementById('go').onclick=run;
-document.getElementById('tabIS').onclick=function(){ switchTab('is'); };
-document.getElementById('tabBS').onclick=function(){ switchTab('bs'); };
+// 页签统一走 data-tab 委托：以后再加页签只要写一个 <button class="tab" data-tab="xx">，
+// 不用再逐个绑 onclick（第三页签就是漏绑 onClick 导致"点了没反应"）
+document.querySelectorAll('.tabs .tab').forEach(function(b){
+  b.onclick=function(){ switchTab(b.getAttribute('data-tab')); };
+});
 document.getElementById('optBSAll').addEventListener('change',function(){
   if(STATE.list.length && STATE.tab==='bs') renderBS();
 });
