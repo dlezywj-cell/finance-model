@@ -148,11 +148,13 @@ tfoot td{padding:8px 10px;font-size:11.5px;color:var(--txt3);background:#fcfcfd;
 body.chart-open #scroll2{max-height:calc(100vh - 820px);min-height:180px}
 body.chart-open #foot2{display:none}
 @media (max-width:760px){body.chart-open #scroll2{max-height:none;min-height:0}}
-#tbl2 thead th{height:34px;padding:6px 8px;text-align:center;font-size:12px}
-#tbl2 thead th:first-child{text-align:left}
-#tbl2 thead th.bamt{border-left:1px solid #e3e9f1}
-#tbl2 td .pvs{display:block;font-size:10.5px;color:#a2acbc;font-weight:400;line-height:1.2;margin-top:1px}
-#tbl2 tr.sum td .pvs,#tbl2 tr.tot td .pvs{color:#8b98ac}
+#tbl2 thead th,#tbl3 thead th{height:34px;padding:6px 8px;text-align:center;font-size:12px}
+#tbl2 thead th:first-child,#tbl3 thead th:first-child{text-align:left}
+/* 市场与客户的科目名都短（最长「前五大客户收入」），首列收窄，把宽度留给报告期 */
+#tbl3 thead th:first-child,#tbl3 tbody td:first-child{width:170px;min-width:170px}
+#tbl2 thead th.bamt,#tbl3 thead th.bamt{border-left:1px solid #e3e9f1}
+#tbl2 td .pvs,#tbl3 td .pvs{display:block;font-size:10.5px;color:#a2acbc;font-weight:400;line-height:1.2;margin-top:1px}
+#tbl2 tr.sum td .pvs,#tbl3 tr.sum td .pvs,#tbl2 tr.tot td .pvs,#tbl3 tr.tot td .pvs{color:#8b98ac}
 .kpi-card{background:var(--card);border-radius:10px;box-shadow:0 2px 5px rgba(0,0,0,.05);margin-top:14px;padding:12px 0 10px}
 .kpi-hd{font-size:13.5px;font-weight:600;color:#1c2430;margin:0 8px 9px}
 .kpi-hd span{font-size:11.5px;color:var(--txt3);font-weight:400;margin-left:8px}
@@ -176,16 +178,16 @@ body.chart-open #foot2{display:none}
 }
 .kg-c span{display:block;font-weight:400;font-size:10.5px;color:#a2acbc;line-height:1.2;margin-top:1px}
 .kg-c.na{color:#c3cbd8;font-weight:400}
-#tbl2 tbody td{padding:6px 8px}
-#tbl2 tr.sec td{background:#eef2f8 !important;color:#2c3a52;font-weight:650;font-size:12px;letter-spacing:.5px}
-#tbl2 tr.sum td{background:#f7f9fc;font-weight:600;color:#20324d}
-#tbl2 tr.tot td{background:#eaf1fa !important;font-weight:700;color:#12365f}
-#tbl2 td.gap{color:#8a94a6;font-style:normal}
-#tbl2 td.pv{color:#6c7a90}
-#tbl2 tr.sum td.pv,#tbl2 tr.tot td.pv{color:#4a5b74}
-#tbl2 td.kpi{color:#0f3f78}
-#tbl2 tr.kpirow td{background:#f4f9ff;font-weight:600}
-#tbl2 tr.kpirow td:first-child{color:#0f3f78}
+#tbl2 tbody td,#tbl3 tbody td{padding:6px 8px}
+#tbl2 tr.sec td,#tbl3 tr.sec td{background:#eef2f8 !important;color:#2c3a52;font-weight:650;font-size:12px;letter-spacing:.5px}
+#tbl2 tr.sum td,#tbl3 tr.sum td{background:#f7f9fc;font-weight:600;color:#20324d}
+#tbl2 tr.tot td,#tbl3 tr.tot td{background:#eaf1fa !important;font-weight:700;color:#12365f}
+#tbl2 td.gap,#tbl3 td.gap{color:#8a94a6;font-style:normal}
+#tbl2 td.pv,#tbl3 td.pv{color:#6c7a90}
+#tbl2 tr.sum td.pv,#tbl3 tr.sum td.pv,#tbl2 tr.tot td.pv,#tbl3 tr.tot td.pv{color:#4a5b74}
+#tbl2 td.kpi,#tbl3 td.kpi{color:#0f3f78}
+#tbl2 tr.kpirow td,#tbl3 tr.kpirow td{background:#f4f9ff;font-weight:600}
+#tbl2 tr.kpirow td:first-child,#tbl3 tr.kpirow td:first-child{color:#0f3f78}
 
 /* 趋势图 */
 body.chart-open .scroll{max-height:calc(100vh - 780px);min-height:180px}
@@ -241,8 +243,8 @@ tr.active td{background:#e2eeff !important}
 tr.active td:first-child{color:#0f3f78 !important;font-weight:600;box-shadow:inset 3px 0 0 var(--blue)}
 tr.active td.rowlink::after{color:var(--blue)}
 /* 资产负债表首列很宽，箭头紧跟科目名，不贴到右边缘 */
-#tbl2 td.rowlink{padding-right:8px !important}
-#tbl2 td.rowlink::after{position:static;transform:none;right:auto;margin-left:5px;font-size:9px;vertical-align:1px}
+#tbl2 td.rowlink,#tbl3 td.rowlink{padding-right:8px !important}
+#tbl2 td.rowlink::after,#tbl3 td.rowlink::after{position:static;transform:none;right:auto;margin-left:5px;font-size:9px;vertical-align:1px}
 
 /* 说明 */
 .notes{margin-top:14px;background:var(--card);border-radius:10px;box-shadow:0 2px 5px rgba(0,0,0,.05);padding:14px 18px;font-size:12px;color:var(--txt2);line-height:1.85}
@@ -355,6 +357,7 @@ tr.active td.rowlink::after{color:var(--blue)}
 <div class="tabs">
   <button class="tab on" id="tabIS" data-tab="is">利润表分析</button>
   <button class="tab" id="tabBS" data-tab="bs">资产负债表分析</button>
+  <button class="tab" id="tabMK" data-tab="mk">市场与客户</button>
 </div>
 
 <div id="paneIS">
@@ -379,6 +382,33 @@ tr.active td.rowlink::after{color:var(--blue)}
   </div>
   <div id="kpiBox"></div>
   <div id="foot2"></div>
+</div>
+
+<div id="paneMK" style="display:none">
+  <div class="wrap">
+    <div class="bstools">
+      <span class="bstip">收入单位亿元 · 占比：分地区以主营收入合计为分母，客户以营业总收入为分母 · 分地区收入通常只在<b>半年报与年报</b>披露，客户集中度多为<b>年报</b>披露</span>
+      <div class="bstools-r">
+        <span class="pill" id="mkTag">—</span>
+      </div>
+    </div>
+    <div id="msg3" style="display:none"></div>
+    <div class="scroll" id="scroll3" style="display:none"><table id="tbl3"></table></div>
+  </div>
+  <div id="foot3"></div>
+</div>
+
+<div class="notes" id="notesMK" style="display:none">
+  <h3>市场与客户口径</h3>
+  <ol>
+    <li>报告期与利润表、资产负债表联动：同一只标的、同一组年份区间与报告期。分地区收入是<b>流量</b>，但只在定期报告中按累计口径披露（多数公司为半年报与年报），因此选到单季时会自动按对应时点列示，页脚注明。</li>
+    <li><code>国内收入</code> / <code>海外收入</code> 取自「主营构成」中<b>按地区</b>分类的科目，按名称自动归并：含「境内 / 国内 / 中国 / 大陆 / 内销」归国内，含「境外 / 海外 / 国外 / 外销 / 出口 / 其他国家」归海外。同一期出现多个匹配项时（如「中国大陆」「港澳台」）会相加。</li>
+    <li><code>占比</code>＝该地区收入 ÷ 该期主营收入合计（即主营构成里的合计口径，不是营业总收入），因此国内 + 海外通常接近 100%，未分类部分留在差额里。</li>
+    <li><code>前五大客户收入</code>＝年报「前五名客户」销售额合计（第 6 位的「其余客户」是轧差行，已排除）；<code>占比</code>＝合计 ÷ 营业总收入。<b>客户集中度通常只在年报披露</b>，选半年报或单季、或公司本身不披露时，这一节改为一行说明。</li>
+    <li><code>YoY</code>＝(本期 − 上年同期) ÷ |上年同期|，上年同期取同一月份的上一年（年报对年报、半年报对半年报）。上年同期无数据时显示「—」。</li>
+    <li>并非所有公司都按境内/境外披露：部分公司按「东部 / 北部 / 南部片区」「环渤海 / 东北 / 珠三角」等大区列示，这类报表无法可靠归并，页面会在该节用一行说明写出它实际的口径，不会硬凑成国内与海外。</li>
+    <li>数据源：东方财富 F10「主营构成」（<code>RPT_F10_FN_MAINOP</code>）与「客户与供应商」（<code>RPT_F10_BUSINESS_CUSTSUPP</code>），与利润表、资产负债表同源。</li>
+  </ol>
 </div>
 
 <div class="chart-card" id="chartCard">
@@ -1378,17 +1408,284 @@ function renderBS(){
   if(STATE.bsKeys.length) drawChartBS(true);
 }
 
+/* ============ 市场与客户（分地区收入 + 客户集中度） ============ */
+// 分地区：MAINOP_TYPE=3；客户：RPT_F10_BUSINESS_CUSTSUPP 的 TYPE=客户、RANK 1-5
+const MK_MODE={Q1:'Q1',Q2:'H1',Q3:'Q3C',Q4:'A',A:'A',AL:'AL',ALL:'ALL',QS:'ALL'};
+
+function regionKind(name){
+  const t=String(name||'');
+  if(/境外|海外|国外|外销|出口|其他国家/.test(t)) return 'ovs';
+  if(/境内|国内|中国|大陆|内销/.test(t)) return 'dom';
+  return '';
+}
+let mkPromise=null;
+function ensureMK(){
+  const need=STATE.list.filter(function(s){ return !s.mkop && !s.mkerr; });
+  if(!need.length) return Promise.resolve();
+  if(mkPromise) return mkPromise;
+  const box=document.getElementById('msg3'), scroll=document.getElementById('scroll3');
+  box.style.display='block'; box.className=''; box.textContent='正在拉取分地区收入与客户集中度…';
+  scroll.style.display='none';
+  mkPromise=Promise.all(need.map(function(s){
+    const code=(s.meta&&s.meta.SECUCODE)||'';
+    return Promise.all([
+      fetchReport('RPT_F10_FN_MAINOP', code, 500).catch(function(){ return []; }),
+      fetchReport('RPT_F10_BUSINESS_CUSTSUPP', code, 500).catch(function(){ return []; })
+    ]).then(function(r){ s.mkop=r[0]||[]; s.cust=r[1]||[]; });
+  })).then(function(){ mkPromise=null; });
+  return mkPromise;
+}
+// 按报告期把多行压成一条
+function mkIndex(rows, keep){
+  const m={};
+  rows.forEach(function(r){
+    if(keep && !keep(r)) return;
+    const d=(r.REPORT_DATE||'').slice(0,10);
+    if(!d) return;
+    (m[d]=m[d]||[]).push(r);
+  });
+  return m;
+}
+function mkGeo(recs){
+  let dom=null, ovs=null, total=null, other=[];
+  (recs||[]).forEach(function(r){
+    const t=bsNum(r.TOTAL_BUSINESS_INCOME);
+    if(t!==null && total===null) total=t;
+    const k=regionKind(r.ITEM_NAME);
+    const v=bsNum(r.MAIN_BUSINESS_INCOME);
+    if(!k){
+      // 既不是境内也不是境外的地区行（如按大区披露的「东部片区」），记下来供提示用
+      const nm=String(r.ITEM_NAME||'').trim();
+      // 「非酒类产品」这类其实是产品口径，混在地区行里，不进提示
+      if(nm && v!==null && !/产品|业务|其他|合计|小计|分部/.test(nm) && other.indexOf(nm)<0) other.push(nm);
+      return;
+    }
+    if(v===null) return;
+    if(k==='dom') dom=(dom||0)+v; else ovs=(ovs||0)+v;
+  });
+  if(dom===null && ovs===null) return other.length? {dom:null, ovs:null, total:total, other:other} : null;
+  return {dom:dom, ovs:ovs, total:total, other:other};
+}
+function mkTop5(recs){
+  let sum=0, any=false, base=null;
+  (recs||[]).forEach(function(r){
+    const b=bsNum(r.SUM_AMOUNT);
+    if(b!==null && base===null) base=b;
+    const rk=+r.RANK, v=bsNum(r.AMOUNT);
+    if(rk>=1 && rk<=5 && v!==null){ sum+=v; any=true; }
+  });
+  return any? {amt:sum, base:base} : null;
+}
+
+function buildMKColumns(rows, mode){
+  const seen={}, list=[];
+  rows.forEach(function(r){
+    const d=(r.REPORT_DATE||'').slice(0,10);
+    if(!d || seen[d]) return;
+    const q=quarterOf(r);
+    if(!q) return;
+    if(mode==='A'||mode==='AL'){ if(q!==4) return; }
+    else if(mode!=='ALL'){
+      const want={'Q1':1,'H1':2,'Q3C':3}[mode];
+      if(want && q!==want) return;
+    }
+    seen[d]=1;
+    list.push({date:d, year:+d.slice(0,4), label:periodLabel(r)});
+  });
+  list.sort(function(a,b){ return a.date<b.date? -1 : 1; });
+  return list;
+}
+
+function renderMK(){
+  const box=document.getElementById('msg3'), scroll=document.getElementById('scroll3'),
+        foot=document.getElementById('foot3'), tag=document.getElementById('mkTag');
+  const n=STATE.list.length;
+  if(!n){
+    box.style.display='block'; box.className=''; box.textContent='请先在上方输入股票代码或名称，点「提取」。';
+    scroll.style.display='none'; foot.textContent=''; tag.textContent='—';
+    return;
+  }
+  const show=Math.min(Math.max(STATE.showWhich,0), n-1);
+  const cur=STATE.list[show];
+  const hasMkopRaw=!!(cur.mkop&&cur.mkop.length), hasCustRaw=!!(cur.cust&&cur.cust.length);
+  if(!hasMkopRaw && !hasCustRaw){
+    box.style.display='block'; box.className='error';
+    box.textContent='「'+((cur.meta&&cur.meta.SECURITY_NAME_ABBR)||'该标的')+'」没有取到分地区收入与客户集中度数据'
+      +(cur.mkerr? '（'+cur.mkerr+'）':'')+'，该股可能未在定期报告中披露主营业务构成，也未披露前五大客户。';
+    scroll.style.display='none'; foot.textContent=''; tag.textContent='—';
+    return;
+  }
+
+  const from=+document.getElementById('from').value, to=+document.getElementById('to').value;
+  const rawMode=document.getElementById('rtype').value;
+  const mode=MK_MODE[rawMode]||rawMode;
+  const asc=document.getElementById('optAsc').checked;
+
+  // 报告期取「分地区」与「客户」两套数据的并集：有的公司只披露其中一套
+  let cols=buildMKColumns((cur.mkop||[]).concat(cur.cust||[]), mode);
+  cols=cols.filter(function(c){ return c.year>=from && c.year<=to; });
+  if(asc) cols=cols.slice().reverse();
+  if(!cols.length){
+    box.style.display='block'; box.className='error';
+    box.textContent='「'+MODE_LABEL[rawMode]+'」在 '+from+'–'+to+' 年没有可用的分地区收入与客户数据，请放宽年份范围或改选「仅年报 / 半年报」。';
+    scroll.style.display='none'; foot.textContent=''; tag.textContent='—';
+    return;
+  }
+  box.style.display='none'; scroll.style.display='block';
+
+  const geoI=mkIndex(cur.mkop, function(r){ return String(r.MAINOP_TYPE)==='3'; });
+  const custI=mkIndex(cur.cust, function(r){ return r.TYPE==='客户'; });
+
+  // 每期算好四个量，顺便取上年同期算同比
+  const cells=cols.map(function(c){
+    const g=mkGeo(geoI[c.date]);
+    const t=mkTop5(custI[c.date]);
+    return {g:g, t:t};
+  });
+  const prevOf=function(date){
+    const py=(+date.slice(0,4)-1)+date.slice(4);
+    const g=mkGeo(geoI[py]);
+    const t=mkTop5(custI[py]);
+    return {g:g, t:t};
+  };
+  const prevs=cols.map(function(c){ return prevOf(c.date); });
+
+  const YI=function(v){ return v===null||v===undefined? null : v/1e8; };
+  const arr=function(fn){
+    return cols.map(function(c,i){ return fn(c, cells[i], prevs[i], i); });
+  };
+  const domV=arr(function(c,o){ return YI(o.g? o.g.dom : null); });
+  const ovsV=arr(function(c,o){ return YI(o.g? o.g.ovs : null); });
+  const topV=arr(function(c,o){ return YI(o.t? o.t.amt : null); });
+  const totalV=arr(function(c,o){ return YI(o.g? o.g.total : null); });
+  const custBase=arr(function(c,o){ return YI(o.t? o.t.base : null); });
+  const domY=arr(function(c,o,p){ return yoyOf(YI(o.g?o.g.dom:null), YI(p.g?p.g.dom:null)); });
+  const ovsY=arr(function(c,o,p){ return yoyOf(YI(o.g?o.g.ovs:null), YI(p.g?p.g.ovs:null)); });
+  const topY=arr(function(c,o,p){ return yoyOf(YI(o.t?o.t.amt:null), YI(p.t?p.t.amt:null)); });
+
+  const NCOL=1+cols.length;
+  const sheet=[['科目']];
+  cols.forEach(function(c){ sheet[0].push(c.label); });
+
+  const fmtA=function(v){ return (v===null||v===undefined||isNaN(v))? '—' : v.toFixed(2); };
+  const fmtP=function(v,d){ return (v===null||v===undefined||isNaN(v))? '—' : (Math.abs(v)<0.005?0:v).toFixed(d===undefined?2:d)+'%'; };
+  const fmtY=function(v){
+    if(v===null||v===undefined||isNaN(v)) return '—';
+    const s=(v>0?'+':'')+v.toFixed(2)+'%';
+    return s;
+  };
+
+  let html='<thead><tr><th>科目</th>';
+  cols.forEach(function(c){ html+='<th class="bamt">'+c.label+'</th>'; });
+  html+='</tr></thead><tbody>';
+
+  const amtRow=function(name, vals, baseVals, key){
+    let r='<tr><td>'+name+'</td>';
+    const line=[name];
+    vals.forEach(function(v,i){
+      const b=baseVals[i];
+      const p=(v===null||b===null||!b)? null : v/b*100;
+      r+='<td>'+fmtA(v)+(p===null?'':'<span class="pvs">'+fmtP(p)+'</span>')+'</td>';
+      line.push(fmtA(v));
+    });
+    r+='</tr>';
+    html+=r;
+    sheet.push(line);
+    return vals.map(function(v,i){
+      const b=baseVals[i];
+      return (v===null||b===null||!b)? null : v/b*100;
+    });
+  };
+  const pctRow=function(name, vals){
+    let r='<tr><td>'+name+'</td>';
+    const line=[name];
+    vals.forEach(function(v){
+      const k=(v===null||v===undefined||isNaN(v))? '' : (v>0?'up':'down');
+      r+='<td class="'+(v===null?'pv':k)+'">'+fmtY(v)+'</td>';
+      line.push((v===null||v===undefined||isNaN(v))? '' : v.toFixed(2));
+    });
+    r+='</tr>';
+    html+=r;
+    sheet.push(line);
+  };
+  const addPctLater=[];   // 占比行排在导出表末尾，这里先攒着
+  const secRow=function(t){ html+='<tr class="sec"><td colspan="'+NCOL+'">'+t+'</td></tr>'; sheet.push([t]); };
+  const gapRow=function(t){
+    html+='<tr class="gap"><td colspan="'+NCOL+'">'+t+'</td></tr>';
+    sheet.push([t]);
+  };
+  const hasGeoV=domV.some(function(v){ return v!==null; })||ovsV.some(function(v){ return v!==null; });
+  const hasTopV=topV.some(function(v){ return v!==null; });
+
+  // 该公司实际按什么口径披露地区（用于说清为什么无法归并）
+  let otherNames=[], otherMore=false;
+  cells.forEach(function(o){
+    if(o.g && o.g.other && o.g.other.length && !otherNames.length){
+      otherNames=o.g.other.slice(0,4); otherMore=o.g.other.length>4;
+    }
+  });
+
+  secRow('一 · 分地区收入（按主营构成地区口径）');
+  if(hasGeoV){
+    const domP=amtRow('国内收入', domV, totalV);
+    pctRow('国内收入 YoY', domY);
+    const ovsP=amtRow('海外收入', ovsV, totalV);
+    pctRow('海外收入 YoY', ovsY);
+    addPctLater.push(['国内收入占比', domP], ['海外收入占比', ovsP]);
+  }else{
+    gapRow(otherNames.length
+      ? '该公司按「'+otherNames.join(' / ')+(otherMore?'…':'')+'」等口径披露地区收入，未按「境内 / 境外」拆分，无法归并为国内与海外'
+      : '该公司未披露分地区收入');
+  }
+
+  secRow('二 · 客户集中度（前五名合计）');
+  if(hasTopV){
+    const topP=amtRow('前五大客户收入', topV, custBase);
+    pctRow('前五大客户 YoY', topY);
+    addPctLater.push(['前五大客户占比', topP]);
+  }else{
+    gapRow('该公司未披露前五大客户集中度（客户数据通常只在年报披露，且部分公司不披露）');
+  }
+
+  html+='</tbody>';
+  document.getElementById('tbl3').innerHTML=html;
+  // 占比单独成行写进导出表（界面上是金额下方小字）
+  const addPct=function(name, vals){
+    sheet.push([name].concat(vals.map(function(v){ return (v===null||v===undefined||isNaN(v))? '' : v.toFixed(2); })));
+  };
+  addPctLater.forEach(function(p){ addPct(p[0], p[1]); });
+  STATE.mkSheet=sheet;
+
+  // 缺什么已经在表内用说明行讲清楚了，页脚不再重复
+  let note='';
+  tag.textContent=(cur.meta&&cur.meta.SECURITY_NAME_ABBR)||'';
+  foot.textContent='单位：亿元 · 占比：分地区以主营收入合计为分母、客户以营业总收入为分母 · '+MODE_LABEL[rawMode]
+    +(rawMode!==mode? '（市场与客户为累计口径，已按'+BS_MODE_NOTE[rawMode]+'列示）':'')
+    +' · 共 '+cols.length+' 个报告期 · 同比＝(本期−上年同期)÷|上年同期|'
+    +note
+    +' · 数据源：东方财富 F10 主营构成 / 客户与供应商';
+  paintMeta(cur, cols.map(function(c){ return {label:c.label}; }), MODE_LABEL[rawMode], {});
+  document.getElementById('csv').disabled=false;
+  document.getElementById('tsv').disabled=false;
+  syncURL(normCode(codeEl.value)?.code||cur.code||'');
+}
+
 function switchTab(t){
-  if(t!== 'is' && t!=='bs') t='is';
+  if(t!=='is' && t!=='bs' && t!=='mk') t='is';
   STATE.tab=t;
   document.getElementById('tabIS').classList.toggle('on', t==='is');
   document.getElementById('tabBS').classList.toggle('on', t==='bs');
+  document.getElementById('tabMK').classList.toggle('on', t==='mk');
   document.getElementById('paneIS').style.display = (t==='is')? '' : 'none';
   document.getElementById('paneBS').style.display = (t==='bs')? '' : 'none';
+  document.getElementById('paneMK').style.display = (t==='mk')? '' : 'none';
   document.getElementById('notesIS').style.display = (t==='is')? '' : 'none';
   document.getElementById('notesBS').style.display = (t==='bs')? '' : 'none';
+  document.getElementById('notesMK').style.display = (t==='mk')? '' : 'none';
   if(t==='bs'){
     ensureBS().then(function(){ renderBS(); redrawActive(); });
+  }else if(t==='mk'){
+    ensureMK().then(function(){ renderMK(); redrawActive(); });
   }else{
     render();
     redrawActive();
@@ -1398,6 +1695,7 @@ function switchTab(t){
 }
 function renderActive(){
   if(STATE.tab==='bs'){ ensureBS().then(renderBS); return; }
+  if(STATE.tab==='mk'){ ensureMK().then(renderMK); return; }
   render();
 }
 
@@ -1995,6 +2293,7 @@ function matrix(){
 }
 function activeMatrix(){
   if(STATE.tab==='bs' && STATE.bsSheet) return {rows:STATE.bsSheet, tag:'资产负债表'};
+  if(STATE.tab==='mk' && STATE.mkSheet) return {rows:STATE.mkSheet, tag:'市场与客户'};
   return {rows:matrix(), tag:'利润表模型'};
 }
 document.getElementById('csv').onclick=function(){
@@ -2108,6 +2407,7 @@ function syncURL(code){
   const c3=codeEl3.value.trim();
   if(c3) p.set('code3',c3);
   if(STATE.tab==='bs') p.set('tab','bs');
+  else if(STATE.tab==='mk') p.set('tab','mk');
   history.replaceState(null,'','?'+p.toString());
 }
 (function init(){
@@ -2124,6 +2424,7 @@ function syncURL(code){
   const tb=q.get('tab');
   load(code,{range:range}).then(function(){
     if(tb==='bs') switchTab('bs');
+    else if(tb==='mk') switchTab('mk');
   });
 })();
 </script>
