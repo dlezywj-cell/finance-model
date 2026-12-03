@@ -152,6 +152,8 @@ body.chart-open #foot2{display:none}
 #tbl2 thead th:first-child,#tbl3 thead th:first-child{text-align:left}
 /* 市场与客户的科目名都短（最长「前五大客户收入」），首列收窄，把宽度留给报告期 */
 #tbl3 thead th:first-child,#tbl3 tbody td:first-child{width:170px;min-width:170px}
+/* 客户明细行缩进一级，与分地区行的层级区分开 */
+#tbl3 tbody td.ind{padding-left:22px;color:#4a5b74}
 #tbl2 thead th.bamt,#tbl3 thead th.bamt{border-left:1px solid #e3e9f1}
 #tbl2 td .pvs,#tbl3 td .pvs{display:block;font-size:10.5px;color:#a2acbc;font-weight:400;line-height:1.2;margin-top:1px}
 #tbl2 tr.sum td .pvs,#tbl3 tr.sum td .pvs,#tbl2 tr.tot td .pvs,#tbl3 tr.tot td .pvs{color:#8b98ac}
@@ -403,9 +405,11 @@ tr.active td.rowlink::after{color:var(--blue)}
   <ol>
     <li>报告期与利润表、资产负债表联动：同一只标的、同一组年份区间与报告期。分地区收入是<b>流量</b>，但只在定期报告中按累计口径披露（多数公司为半年报与年报），因此选到单季时会自动按对应时点列示，页脚注明。</li>
     <li><code>国内收入</code> / <code>海外收入</code> 取自「主营构成」中<b>按地区</b>分类的科目，按名称自动归并：含「境内 / 国内 / 中国 / 大陆 / 内销」归国内，含「境外 / 海外 / 国外 / 外销 / 出口 / 其他国家」归海外。同一期出现多个匹配项时（如「中国大陆」「港澳台」）会相加。</li>
-    <li><code>占比</code>＝该地区收入 ÷ 该期主营收入合计（即主营构成里的合计口径，不是营业总收入），因此国内 + 海外通常接近 100%，未分类部分留在差额里。</li>
-    <li><code>前五大客户收入</code>＝年报「前五名客户」销售额合计（第 6 位的「其余客户」是轧差行，已排除）；<code>占比</code>＝合计 ÷ 营业总收入。<b>客户集中度通常只在年报披露</b>，选半年报或单季、或公司本身不披露时，这一节改为一行说明。</li>
+    <li>每一项都按 <b>金额 → YoY → 占比</b> 三行列示。<code>占比</code>＝该项收入 ÷ 该期主营收入合计（即主营构成里的合计口径，不是营业总收入），因此国内 + 海外通常接近 100%，未分类部分留在差额里。</li>
+    <li>客户按<b>名次</b>列示：第一大客户到第五大客户各占三行（金额 / YoY / 占比），最后一行「前五大客户合计」是五者之和。占比＝该客户销售额 ÷ 营业总收入。第 6 位的「其余客户」是「合计 − 前五名」的轧差行，已排除，否则会把全体客户当成前五大。</li>
+    <li><b>名次对齐不等于同一客户</b>：接口只给「第一名 / 第二名…」，不含客户名称，所以 YoY 是「今年第 N 大客户 vs 去年第 N 大客户」，客户换人时这个同比反映的是名次位置的规模变化，不是同一家的增减。上年同期该名次未披露则显示「—」。</li>
     <li><code>YoY</code>＝(本期 − 上年同期) ÷ |上年同期|，上年同期取同一月份的上一年（年报对年报、半年报对半年报）。上年同期无数据时显示「—」。</li>
+    <li><b>客户集中度通常只在年报披露</b>，选半年报或单季、或公司本身不披露时，该节改为一行说明。</li>
     <li>并非所有公司都按境内/境外披露：部分公司按「东部 / 北部 / 南部片区」「环渤海 / 东北 / 珠三角」等大区列示，这类报表无法可靠归并，页面会在该节用一行说明写出它实际的口径，不会硬凑成国内与海外。</li>
     <li>数据源：东方财富 F10「主营构成」（<code>RPT_F10_FN_MAINOP</code>）与「客户与供应商」（<code>RPT_F10_BUSINESS_CUSTSUPP</code>），与利润表、资产负债表同源。</li>
   </ol>
@@ -1466,15 +1470,16 @@ function mkGeo(recs){
   if(dom===null && ovs===null) return other.length? {dom:null, ovs:null, total:total, other:other} : null;
   return {dom:dom, ovs:ovs, total:total, other:other};
 }
-function mkTop5(recs){
-  let sum=0, any=false, base=null;
+// 客户：按名次（1–5）各留一条，第 6 位「其余客户」是「合计 − 前五名」的轧差行，必须排除
+function mkCust(recs){
+  let base=null; const byRank={};
   (recs||[]).forEach(function(r){
     const b=bsNum(r.SUM_AMOUNT);
     if(b!==null && base===null) base=b;
     const rk=+r.RANK, v=bsNum(r.AMOUNT);
-    if(rk>=1 && rk<=5 && v!==null){ sum+=v; any=true; }
+    if(rk>=1 && rk<=5 && v!==null && byRank[rk]===undefined) byRank[rk]=v;
   });
-  return any? {amt:sum, base:base} : null;
+  return {base:base, byRank:byRank};
 }
 
 function buildMKColumns(rows, mode){
@@ -1538,30 +1543,38 @@ function renderMK(){
 
   // 每期算好四个量，顺便取上年同期算同比
   const cells=cols.map(function(c){
-    const g=mkGeo(geoI[c.date]);
-    const t=mkTop5(custI[c.date]);
-    return {g:g, t:t};
+    return {g:mkGeo(geoI[c.date]), cu:mkCust(custI[c.date])};
   });
-  const prevOf=function(date){
-    const py=(+date.slice(0,4)-1)+date.slice(4);
-    const g=mkGeo(geoI[py]);
-    const t=mkTop5(custI[py]);
-    return {g:g, t:t};
-  };
-  const prevs=cols.map(function(c){ return prevOf(c.date); });
+  const prevs=cols.map(function(c){
+    const py=(+c.date.slice(0,4)-1)+c.date.slice(4);
+    return {g:mkGeo(geoI[py]), cu:mkCust(custI[py])};
+  });
 
   const YI=function(v){ return v===null||v===undefined? null : v/1e8; };
   const arr=function(fn){
     return cols.map(function(c,i){ return fn(c, cells[i], prevs[i], i); });
   };
-  const domV=arr(function(c,o){ return YI(o.g? o.g.dom : null); });
-  const ovsV=arr(function(c,o){ return YI(o.g? o.g.ovs : null); });
-  const topV=arr(function(c,o){ return YI(o.t? o.t.amt : null); });
+  const gDom=function(o){ return YI(o.g? o.g.dom : null); };
+  const gOvs=function(o){ return YI(o.g? o.g.ovs : null); };
+  const domV=arr(function(c,o){ return gDom(o); });
+  const ovsV=arr(function(c,o){ return gOvs(o); });
   const totalV=arr(function(c,o){ return YI(o.g? o.g.total : null); });
-  const custBase=arr(function(c,o){ return YI(o.t? o.t.base : null); });
-  const domY=arr(function(c,o,p){ return yoyOf(YI(o.g?o.g.dom:null), YI(p.g?p.g.dom:null)); });
-  const ovsY=arr(function(c,o,p){ return yoyOf(YI(o.g?o.g.ovs:null), YI(p.g?p.g.ovs:null)); });
-  const topY=arr(function(c,o,p){ return yoyOf(YI(o.t?o.t.amt:null), YI(p.t?p.t.amt:null)); });
+  const domY=arr(function(c,o,p){ return yoyOf(gDom(o), gDom(p)); });
+  const ovsY=arr(function(c,o,p){ return yoyOf(gOvs(o), gOvs(p)); });
+
+  const custBase=arr(function(c,o){ return YI(o.cu? o.cu.base : null); });
+  const rkAmt=function(o,r){
+    const m=o.cu && o.cu.byRank; if(!m) return null;
+    const v=m[r]; return (v===undefined||v===null)? null : v/1e8;
+  };
+  const rkSum=function(o){
+    const m=o.cu && o.cu.byRank; if(!m) return null;
+    let s=0, any=false;
+    for(let r=1;r<=5;r++){ const v=m[r]; if(v!==undefined&&v!==null){ s+=v/1e8; any=true; } }
+    return any? s : null;
+  };
+  const topV=arr(function(c,o){ return rkSum(o); });
+  const topY=arr(function(c,o,p){ return yoyOf(rkSum(o), rkSum(p)); });
 
   const NCOL=1+cols.length;
   const sheet=[['科目']];
@@ -1574,41 +1587,50 @@ function renderMK(){
     const s=(v>0?'+':'')+v.toFixed(2)+'%';
     return s;
   };
+  const pctOf=function(vals, baseVals){
+    return vals.map(function(v,i){
+      const b=baseVals[i];
+      return (v===null||b===null||b===undefined||!b)? null : v/b*100;
+    });
+  };
 
   let html='<thead><tr><th>科目</th>';
   cols.forEach(function(c){ html+='<th class="bamt">'+c.label+'</th>'; });
   html+='</tr></thead><tbody>';
 
-  const amtRow=function(name, vals, baseVals, key){
-    let r='<tr><td>'+name+'</td>';
+  // 每项一律三行：金额 / YoY / 占比
+  const amtRow=function(name, vals, ind, cls){
+    let r='<tr'+(cls?' class="'+cls+'"':'')+'><td'+(ind?' class="ind"':'')+'>'+name+'</td>';
     const line=[name];
-    vals.forEach(function(v,i){
-      const b=baseVals[i];
-      const p=(v===null||b===null||!b)? null : v/b*100;
-      r+='<td>'+fmtA(v)+(p===null?'':'<span class="pvs">'+fmtP(p)+'</span>')+'</td>';
+    vals.forEach(function(v){
+      r+='<td>'+fmtA(v)+'</td>';
       line.push(fmtA(v));
     });
     r+='</tr>';
-    html+=r;
-    sheet.push(line);
-    return vals.map(function(v,i){
-      const b=baseVals[i];
-      return (v===null||b===null||!b)? null : v/b*100;
-    });
+    html+=r; sheet.push(line);
   };
-  const pctRow=function(name, vals){
-    let r='<tr><td>'+name+'</td>';
+  const yoyRow=function(name, vals, ind, cls){
+    let r='<tr'+(cls?' class="'+cls+'"':'')+'><td'+(ind?' class="ind"':'')+'>'+name+'</td>';
     const line=[name];
     vals.forEach(function(v){
-      const k=(v===null||v===undefined||isNaN(v))? '' : (v>0?'up':'down');
-      r+='<td class="'+(v===null?'pv':k)+'">'+fmtY(v)+'</td>';
-      line.push((v===null||v===undefined||isNaN(v))? '' : v.toFixed(2));
+      const bad=(v===null||v===undefined||isNaN(v));
+      r+='<td class="'+(bad?'pv':(v>0?'up':'down'))+'">'+fmtY(v)+'</td>';
+      line.push(bad? '' : v.toFixed(2));
     });
     r+='</tr>';
-    html+=r;
-    sheet.push(line);
+    html+=r; sheet.push(line);
   };
-  const addPctLater=[];   // 占比行排在导出表末尾，这里先攒着
+  const pctRow=function(name, vals, ind, cls){
+    let r='<tr'+(cls?' class="'+cls+'"':'')+'><td'+(ind?' class="ind"':'')+'>'+name+'</td>';
+    const line=[name];
+    vals.forEach(function(v){
+      const bad=(v===null||v===undefined||isNaN(v));
+      r+='<td class="pv">'+(bad? '—' : fmtP(v))+'</td>';
+      line.push(bad? '' : v.toFixed(2));
+    });
+    r+='</tr>';
+    html+=r; sheet.push(line);
+  };
   const secRow=function(t){ html+='<tr class="sec"><td colspan="'+NCOL+'">'+t+'</td></tr>'; sheet.push([t]); };
   const gapRow=function(t){
     html+='<tr class="gap"><td colspan="'+NCOL+'">'+t+'</td></tr>';
@@ -1627,33 +1649,38 @@ function renderMK(){
 
   secRow('一 · 分地区收入（按主营构成地区口径）');
   if(hasGeoV){
-    const domP=amtRow('国内收入', domV, totalV);
-    pctRow('国内收入 YoY', domY);
-    const ovsP=amtRow('海外收入', ovsV, totalV);
-    pctRow('海外收入 YoY', ovsY);
-    addPctLater.push(['国内收入占比', domP], ['海外收入占比', ovsP]);
+    amtRow('国内收入', domV);
+    yoyRow('国内收入 YoY', domY);
+    pctRow('国内收入占比', pctOf(domV, totalV));
+    amtRow('海外收入', ovsV);
+    yoyRow('海外收入 YoY', ovsY);
+    pctRow('海外收入占比', pctOf(ovsV, totalV));
   }else{
     gapRow(otherNames.length
       ? '该公司按「'+otherNames.join(' / ')+(otherMore?'…':'')+'」等口径披露地区收入，未按「境内 / 境外」拆分，无法归并为国内与海外'
       : '该公司未披露分地区收入');
   }
 
-  secRow('二 · 客户集中度（前五名合计）');
+  secRow('二 · 客户集中度（第一大至第五大客户，按名次列示）');
   if(hasTopV){
-    const topP=amtRow('前五大客户收入', topV, custBase);
-    pctRow('前五大客户 YoY', topY);
-    addPctLater.push(['前五大客户占比', topP]);
+    const CN=['','第一','第二','第三','第四','第五'];
+    for(let r=1;r<=5;r++){
+      const a=arr(function(c,o){ return rkAmt(o,r); });
+      if(!a.some(function(v){ return v!==null; })) continue;   // 该名次从未披露就整组不出现
+      const y=arr(function(c,o,p){ return yoyOf(rkAmt(o,r), rkAmt(p,r)); });
+      amtRow(CN[r]+'大客户', a, true);
+      yoyRow(CN[r]+'大客户 YoY', y, true);
+      pctRow(CN[r]+'大客户占比', pctOf(a, custBase), true);
+    }
+    amtRow('前五大客户合计', topV, false, 'sum');
+    yoyRow('前五大客户合计 YoY', topY, false, 'sum');
+    pctRow('前五大客户占比', pctOf(topV, custBase), false, 'sum');
   }else{
     gapRow('该公司未披露前五大客户集中度（客户数据通常只在年报披露，且部分公司不披露）');
   }
 
   html+='</tbody>';
   document.getElementById('tbl3').innerHTML=html;
-  // 占比单独成行写进导出表（界面上是金额下方小字）
-  const addPct=function(name, vals){
-    sheet.push([name].concat(vals.map(function(v){ return (v===null||v===undefined||isNaN(v))? '' : v.toFixed(2); })));
-  };
-  addPctLater.forEach(function(p){ addPct(p[0], p[1]); });
   STATE.mkSheet=sheet;
 
   // 缺什么已经在表内用说明行讲清楚了，页脚不再重复
