@@ -154,6 +154,18 @@ body.chart-open #foot2{display:none}
 #tbl3 thead th:first-child,#tbl3 tbody td:first-child{width:170px;min-width:170px}
 /* 客户明细行缩进一级，与分地区行的层级区分开 */
 #tbl3 tbody td.ind{padding-left:22px;color:#4a5b74}
+/* 市场与客户：按组上色，组内三行之间留白色间隔，组尾恢复实线分隔
+   类名用 mkg 而非 grp——grp 已被利润表的分组小标题占用（灰底加粗 + !important） */
+#tbl3 tr.mkg td{background:#f5f8fd;border-bottom:3px solid #fff}
+#tbl3 tr.mkg.g0 td{background:#ecf3fd}
+#tbl3 tr.mkg.g1 td{background:#fdf4ea}
+#tbl3 tr.mkg.g2 td{background:#edf7f4}
+#tbl3 tr.mkg.g3 td{background:#f5f0fc}
+#tbl3 tr.mkg.g4 td{background:#fdf1f3}
+#tbl3 tr.mkg.g5 td{background:#fdf9ea}
+#tbl3 tr.mkg.g6 td{background:#edf8ee}
+#tbl3 tr.mkg.mkg-end td{border-bottom:2px solid #ccd8e8}
+#tbl3 tr.mkg:hover td{filter:brightness(.975)}
 #tbl2 thead th.bamt,#tbl3 thead th.bamt{border-left:1px solid #e3e9f1}
 #tbl2 td .pvs,#tbl3 td .pvs{display:block;font-size:10.5px;color:#a2acbc;font-weight:400;line-height:1.2;margin-top:1px}
 #tbl2 tr.sum td .pvs,#tbl3 tr.sum td .pvs,#tbl2 tr.tot td .pvs,#tbl3 tr.tot td .pvs{color:#8b98ac}
@@ -1606,6 +1618,14 @@ function renderMK(){
 
   // 每项一律三行：金额 / YoY / 占比；首列可点，点了就作图（kind: amt=金额、pct=占比、yoy=同比）
   const MKROWS=[];
+  // 行分组配色：国内三行 / 海外三行 / 每个客户三行，各成一组
+  const rowGroupOf=function(k){
+    if(k==='gm'||k==='gmy'||k==='gmp') return 'geo-dom';
+    if(k==='ov'||k==='ovy'||k==='ovp') return 'geo-ovs';
+    if(k==='ct'||k==='cty'||k==='ctp') return '';
+    const m=/^c([1-5])/.exec(k);
+    return m? ('c'+m[1]) : '';
+  };
   const mkRow=function(key, name, vals, kind, ind, cls, group){
     const cellCls=function(v){
       if(kind==='yoy') return (v===null||v===undefined||isNaN(v))? 'pv' : (v>0?'up':'down');
@@ -1616,7 +1636,13 @@ function renderMK(){
       if(kind==='pct') return (v===null||v===undefined||isNaN(v))? '—' : fmtP(v);
       return fmtA(v);
     };
-    let r='<tr'+(cls?' class="'+cls+'"':'')+'><td class="rowlink'+(ind?' ind':'')+'" data-mk="'+key+'">'+name+'</td>';
+    const rg=rowGroupOf(key);
+    let trcls=cls||'';
+    if(!cls && rg){
+      const g=(rg==='geo-dom')? 'g0' : (rg==='geo-ovs')? 'g1' : ('g'+(2+(+rg.slice(1)-1)));
+      trcls='mkg '+g+(kind==='pct'? ' mkg-end':'');   // 不能用 grp：那是利润表分组小标题的类（灰底加粗 + !important）
+    }
+    let r='<tr'+(trcls?' class="'+trcls+'"':'')+'><td class="rowlink'+(ind?' ind':'')+'" data-mk="'+key+'">'+name+'</td>';
     const line=[name];
     vals.forEach(function(v){
       const c=cellCls(v);
