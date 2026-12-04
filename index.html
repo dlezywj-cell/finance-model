@@ -154,9 +154,9 @@ body.chart-open #foot2{display:none}
 #tbl3 thead th:first-child,#tbl3 tbody td:first-child{width:170px;min-width:170px}
 /* 客户明细行缩进一级，与分地区行的层级区分开 */
 #tbl3 tbody td.ind{padding-left:22px;color:#4a5b74}
-/* 市场与客户：按组上色，组内三行之间留白色间隔，组尾恢复实线分隔
+/* 市场与客户：组内交替上色——金额行、占比行有色，中间的 YoY 行留白，三行成一组
    类名用 mkg 而非 grp——grp 已被利润表的分组小标题占用（灰底加粗 + !important） */
-#tbl3 tr.mkg td{background:#f5f8fd;border-bottom:3px solid #fff}
+#tbl3 tr.mkg td{background:#f5f8fd}
 #tbl3 tr.mkg.g0 td{background:#ecf3fd}
 #tbl3 tr.mkg.g1 td{background:#fdf4ea}
 #tbl3 tr.mkg.g2 td{background:#edf7f4}
@@ -164,7 +164,6 @@ body.chart-open #foot2{display:none}
 #tbl3 tr.mkg.g4 td{background:#fdf1f3}
 #tbl3 tr.mkg.g5 td{background:#fdf9ea}
 #tbl3 tr.mkg.g6 td{background:#edf8ee}
-#tbl3 tr.mkg.mkg-end td{border-bottom:2px solid #ccd8e8}
 #tbl3 tr.mkg:hover td{filter:brightness(.975)}
 #tbl2 thead th.bamt,#tbl3 thead th.bamt{border-left:1px solid #e3e9f1}
 #tbl2 td .pvs,#tbl3 td .pvs{display:block;font-size:10.5px;color:#a2acbc;font-weight:400;line-height:1.2;margin-top:1px}
@@ -1638,9 +1637,10 @@ function renderMK(){
     };
     const rg=rowGroupOf(key);
     let trcls=cls||'';
-    if(!cls && rg){
+    // 组内交替：金额行与占比行上色，中间的 YoY 行留白，三行一看就是一组
+    if(!cls && rg && kind!=='yoy'){
       const g=(rg==='geo-dom')? 'g0' : (rg==='geo-ovs')? 'g1' : ('g'+(2+(+rg.slice(1)-1)));
-      trcls='mkg '+g+(kind==='pct'? ' mkg-end':'');   // 不能用 grp：那是利润表分组小标题的类（灰底加粗 + !important）
+      trcls='mkg '+g;   // 不能用 grp：那是利润表分组小标题的类（灰底加粗 + !important）
     }
     let r='<tr'+(trcls?' class="'+trcls+'"':'')+'><td class="rowlink'+(ind?' ind':'')+'" data-mk="'+key+'">'+name+'</td>';
     const line=[name];
