@@ -389,7 +389,7 @@ tr.active td.rowlink::after{color:var(--blue)}
 <div id="paneMK" style="display:none">
   <div class="wrap">
     <div class="bstools">
-      <span class="bstip">收入单位亿元 · 占比：分地区以主营收入合计为分母，客户以营业总收入为分母 · <b>点击左侧科目名可绘图</b>（金额与占比画柱、YoY 画线，可多选叠加）</span>
+      <span class="bstip">收入单位亿元 · 占比：分地区以主营收入合计为分母，客户以营业总收入为分母 · <b>点击科目名可绘图</b>：点占比任一行会带出<b>本节全部占比</b>并堆叠成层状柱，点金额画柱、点 YoY 画线</span>
       <div class="bstools-r">
         <span class="pill" id="mkTag">—</span>
       </div>
@@ -467,7 +467,9 @@ tr.active td.rowlink::after{color:var(--blue)}
     <li><code>YoY</code>＝(本期 − 上年同期) ÷ |上年同期|，上年同期取同一月份的上一年（年报对年报、半年报对半年报）。上年同期无数据时显示「—」。</li>
     <li><b>客户集中度通常只在年报披露</b>，选半年报或单季、或公司本身不披露时，该节改为一行说明。</li>
     <li>并非所有公司都按境内/境外披露：部分公司按「东部 / 北部 / 南部片区」「环渤海 / 东北 / 珠三角」等大区列示，这类报表无法可靠归并，页面会在该节用一行说明写出它实际的口径，不会硬凑成国内与海外。</li>
-    <li><b>点击任意科目名即可绘图</b>，多选叠加（最多 6 个，再点取消，「清空作图」或 <kbd>Esc</kbd> 一次清完）：金额行与占比行画<b>柱状图</b>，YoY 行画<b>折线图</b>。同选金额与占比时自动分左右轴（左轴亿元、右轴百分比），两组柱并排不相压。</li>
+    <li><b>点击任意科目名即可绘图</b>，多选叠加（最多 6 个，再点取消，「清空作图」或 <kbd>Esc</kbd> 一次清完）：金额行画<b>柱状图</b>、YoY 行画<b>折线图</b>。</li>
+    <li><b>占比一次全部带出并堆叠</b>：点任意一条占比（如「国内收入占比」），会自动把<b>同一节的全部占比</b>一起选中并画成<b>层状堆叠柱</b>——分地区是两个占比相加恰好 100%，客户是第一至第五大客户占比叠加（总高就是集中度）。再点其中任一条，整组一起取消。合计行的占比是五者之和的小计，不参与堆叠，点它只单独画一条。</li>
+    <li>同选金额与占比时自动分左右轴（左轴亿元、右轴百分比），金额柱与堆叠柱并排不相压；悬停提示会额外给出堆叠的<b>合计</b>。</li>
     <li>数据源：东方财富 F10「主营构成」（<code>RPT_F10_FN_MAINOP</code>）与「客户与供应商」（<code>RPT_F10_BUSINESS_CUSTSUPP</code>），与利润表、资产负债表同源。</li>
   </ol>
 </div>
@@ -1604,7 +1606,7 @@ function renderMK(){
 
   // 每项一律三行：金额 / YoY / 占比；首列可点，点了就作图（kind: amt=金额、pct=占比、yoy=同比）
   const MKROWS=[];
-  const mkRow=function(key, name, vals, kind, ind, cls){
+  const mkRow=function(key, name, vals, kind, ind, cls, group){
     const cellCls=function(v){
       if(kind==='yoy') return (v===null||v===undefined||isNaN(v))? 'pv' : (v>0?'up':'down');
       return kind==='pct'? 'pv' : '';
@@ -1623,7 +1625,7 @@ function renderMK(){
     });
     r+='</tr>';
     html+=r; sheet.push(line);
-    MKROWS.push({key:key, name:name, kind:kind, vals:vals});
+    MKROWS.push({key:key, name:name, kind:kind, vals:vals, group:group||''});
   };
   const secRow=function(t){ html+='<tr class="sec"><td colspan="'+NCOL+'">'+t+'</td></tr>'; sheet.push([t]); };
   const gapRow=function(t){
@@ -1645,10 +1647,10 @@ function renderMK(){
   if(hasGeoV){
     mkRow('gm', '国内收入', domV, 'amt');
     mkRow('gmy','国内收入 YoY', domY, 'yoy');
-    mkRow('gmp','国内收入占比', pctOf(domV, totalV), 'pct');
+    mkRow('gmp','国内收入占比', pctOf(domV, totalV), 'pct', false, '', 'geo');
     mkRow('ov', '海外收入', ovsV, 'amt');
     mkRow('ovy','海外收入 YoY', ovsY, 'yoy');
-    mkRow('ovp','海外收入占比', pctOf(ovsV, totalV), 'pct');
+    mkRow('ovp','海外收入占比', pctOf(ovsV, totalV), 'pct', false, '', 'geo');
   }else{
     gapRow(otherNames.length
       ? '该公司按「'+otherNames.join(' / ')+(otherMore?'…':'')+'」等口径披露地区收入，未按「境内 / 境外」拆分，无法归并为国内与海外'
@@ -1664,11 +1666,11 @@ function renderMK(){
       const y=arr(function(c,o,p){ return yoyOf(rkAmt(o,r), rkAmt(p,r)); });
       mkRow('c'+r,    CN[r]+'大客户', a, 'amt', true);
       mkRow('c'+r+'y',CN[r]+'大客户 YoY', y, 'yoy', true);
-      mkRow('c'+r+'p',CN[r]+'大客户占比', pctOf(a, custBase), 'pct', true);
+      mkRow('c'+r+'p',CN[r]+'大客户占比', pctOf(a, custBase), 'pct', true, '', 'cust');
     }
     mkRow('ct', '前五大客户合计', topV, 'amt', false, 'sum');
     mkRow('cty','前五大客户合计 YoY', topY, 'yoy', false, 'sum');
-    mkRow('ctp','前五大客户占比', pctOf(topV, custBase), 'pct', false, 'sum');
+    mkRow('ctp','前五大客户占比', pctOf(topV, custBase), 'pct', false, 'sum', 'custsum');
   }else{
     gapRow('该公司未披露前五大客户集中度（客户数据通常只在年报披露，且部分公司不披露）');
   }
@@ -1932,7 +1934,33 @@ function paintActiveMK(){
     if(td) td.parentNode.classList.add('active');
   });
 }
+// 点占比行时，把同一节的所有占比一起选上（做堆叠图）；再点一次整组取消
+function mkPctGroup(key){
+  const row=(STATE.mkSeries||[]).filter(function(r){ return r.key===key; })[0];
+  if(!row || row.kind!=='pct' || !row.group || row.group==='custsum') return null;
+  return (STATE.mkSeries||[]).filter(function(r){ return r.kind==='pct' && r.group===row.group; }).map(function(r){ return r.key; });
+}
 function toggleMKChart(key){
+  const grp=mkPctGroup(key);
+  if(grp && grp.length){
+    const allIn=grp.every(function(k){ return STATE.mkKeys.indexOf(k)>=0; });
+    if(allIn){
+      STATE.mkKeys=STATE.mkKeys.filter(function(k){ return grp.indexOf(k)<0; });
+    }else{
+      let room=MAX_KEYS-STATE.mkKeys.length;
+      let cut=false;
+      grp.forEach(function(k){
+        if(STATE.mkKeys.indexOf(k)>=0) return;
+        if(room>0){ STATE.mkKeys.push(k); room--; }
+        else cut=true;
+      });
+      if(cut) flashMsg('一张图最多叠 '+MAX_KEYS+' 个科目，已选前 '+MAX_KEYS+' 个');
+    }
+    paintActiveMK(); paintClear();
+    if(!STATE.mkKeys.length){ closeChart(); return; }
+    drawChartMK();
+    return;
+  }
   const at=STATE.mkKeys.indexOf(key);
   if(at>=0){
     STATE.mkKeys.splice(at,1);
@@ -1960,8 +1988,9 @@ function drawChartMK(noScroll){
       name:r.name, label:r.name, vals:r.vals,
       color:SUBJ_COLORS[i%SUBJ_COLORS.length],
       kind:r.kind,
-      // 金额与占比画柱、同比画线
-      bar:(r.kind!=='yoy')
+      // 金额与占比画柱、同比画线；占比与其它占比堆叠成一根柱
+      bar:(r.kind!=='yoy'),
+      stack:(r.kind==='pct')
     };
   });
   card.classList.add('on');
@@ -2013,8 +2042,23 @@ function paintSeries(host, cols, series, single, title, sub){
   }
   const lineSet=lineL.concat(lineR);
 
+  // 刻度池：堆叠序列要按「每列合计」参与，否则轴上限只按单段最大值定，柱顶会被裁掉
   const poolOf=function(arr){
-    let p=[]; arr.forEach(function(e){ p=p.concat(e.vals.filter(function(v){ return v!==null; })); });
+    let p=[];
+    const stk=arr.filter(function(e){ return e.stack; });
+    arr.forEach(function(e){ if(!e.stack) p=p.concat(e.vals.filter(function(v){ return v!==null; })); });
+    if(stk.length){
+      for(let i=0;i<cols.length;i++){
+        let pos=0, neg=0, any=false;
+        stk.forEach(function(e){
+          const v=e.vals[i];
+          if(v===null||v===undefined||isNaN(v)) return;
+          if(v>=0) pos+=v; else neg+=v;
+          any=true;
+        });
+        if(any){ p.push(pos); p.push(neg); }
+      }
+    }
     return p;
   };
   const poolL=poolOf(dual? barL : series);
@@ -2036,16 +2080,18 @@ function paintSeries(host, cols, series, single, title, sub){
   document.getElementById('chartTitle').textContent=title;
   document.getElementById('chartSub').textContent=sub;
   const kindOf=function(e){ return unitOf(e.kind); };
+  const barWord=function(list){ return (list.some(function(e){ return e.stack; })? '堆叠柱' : '柱'); };
   let tagTxt;
   if(dual){
-    const lt=barL.length? ('柱·'+kindOf(barL[0])) : '—';
+    const lt=barL.length? (barWord(barL)+'·'+kindOf(barL[0])) : '—';
     const rt=[];
-    if(barR.length) rt.push('柱·'+kindOf(barR[0]));
+    if(barR.length) rt.push(barWord(barR)+'·'+kindOf(barR[0]));
     if(lineR.length) rt.push('线·'+kindOf(lineR[0]));
     tagTxt='左轴 '+lt+' ／ 右轴 '+rt.join(' + ');
   }else{
     const one=(barL[0]||lineL[0]);
-    tagTxt=(barL.length? '柱状图' : '折线图')+' · '+(one? kindOf(one) : '');
+    const w=barL.length? (barWord(barL)===  '堆叠柱'? '堆叠柱状图' : '柱状图') : '折线图';
+    tagTxt=w+' · '+(one? kindOf(one) : '');
   }
   document.getElementById('chartTag').textContent=tagTxt;
 
@@ -2053,7 +2099,7 @@ function paintSeries(host, cols, series, single, title, sub){
   lg.innerHTML=series.length>1
     ? series.map(function(s){
         return '<span><i style="background:'+s.color+'"></i>'+esc(s.name)
-          +(single? '':'<em style="font-style:normal;color:#9aa6b8;margin-left:3px">'+(isBar(s)?'柱':'线')+'</em>')+'</span>';
+          +(single? '':'<em style="font-style:normal;color:#9aa6b8;margin-left:3px">'+(isBar(s)? (s.stack? '层':'柱') : '线')+'</em>')+'</span>';
       }).join('')
     : '';
 
@@ -2098,45 +2144,65 @@ function paintSeries(host, cols, series, single, title, sub){
     g+='<text x="'+X(i).toFixed(1)+'" y="'+(H-15)+'" text-anchor="middle" font-size="11" fill="#8a94a6">'+ESC(c.label)+'</text>';
   });
 
-  // 柱：左轴柱与右轴柱各占半个位置，组内并排
+  // 柱：并排柱与堆叠柱各占一半位置；堆叠从 0 起逐层累加
   if(barL.length || barR.length){
     const gW=Math.min(104, step*0.62);
     const both=barL.length>0 && barR.length>0;
     const subW=both? gW/2 : gW;
     const drawGrp=function(list, Y, base){
-      if(!list.length) return;
-      const cnt=list.length;
-      const gap=cnt>2? 2 : 3;
-      const bW=cnt>1? Math.max(3,(subW-gap*(cnt-1))/cnt) : subW;
+      if(!list.length) return null;
+      const stk=list.filter(function(e){ return e.stack===true; });
+      const pln=list.filter(function(e){ return e.stack!==true; });
+      const two=(stk.length>0 && pln.length>0);
+      const plnW=pln.length? (two? subW*0.46 : subW) : 0;
+      const stkW=stk.length? (two? subW*0.46 : Math.min(subW*0.72, 46)) : 0;
       return function(i, x0){
-        list.forEach(function(e,ei){
-          const v=e.vals[i]; if(v===null) return;
-          const yv=Y(v);
-          const top=Math.min(yv,base), hgt=Math.max(1,Math.abs(yv-base));
-          const dx=cnt>1? x0+ei*(bW+gap) : x0+(subW-bW)/2;
-          g+='<rect x="'+dx.toFixed(1)+'" y="'+top.toFixed(1)+'" width="'+bW.toFixed(1)+'" height="'+hgt.toFixed(1)+'" rx="1.5" fill="'+e.color+'"/>';
-        });
+        // 并排柱
+        if(pln.length){
+          const cnt=pln.length, gap=cnt>2? 2 : 3;
+          const bW=cnt>1? Math.max(3,(plnW-gap*(cnt-1))/cnt) : plnW;
+          pln.forEach(function(e,ei){
+            const v=e.vals[i]; if(v===null) return;
+            const yv=Y(v);
+            const top=Math.min(yv,base), hgt=Math.max(1,Math.abs(yv-base));
+            const dx=cnt>1? x0+ei*(bW+gap) : x0+(plnW-bW)/2;
+            g+='<rect x="'+dx.toFixed(1)+'" y="'+top.toFixed(1)+'" width="'+bW.toFixed(1)+'" height="'+hgt.toFixed(1)+'" rx="1.5" fill="'+e.color+'"/>';
+          });
+        }
+        // 堆叠柱（层状）
+        if(stk.length){
+          const bx=x0+(pln.length? subW*0.54 : (subW-stkW)/2);
+          let pos=0, neg=0;
+          stk.forEach(function(e){
+            const v=e.vals[i];
+            if(v===null||v===undefined||isNaN(v)) return;
+            const from=(v>=0? pos : neg), to=(v>=0? pos+v : neg+v);
+            const y1=Y(from), y2=Y(to);
+            const top=Math.min(y1,y2), hgt=Math.max(0.8,Math.abs(y2-y1));
+            g+='<rect x="'+bx.toFixed(1)+'" y="'+top.toFixed(1)+'" width="'+stkW.toFixed(1)+'" height="'+hgt.toFixed(1)+'" fill="'+e.color+'"/>';
+            if(v>=0) pos=to; else neg=to;
+          });
+        }
       };
     };
-    const leftX =function(i){ return both? X(i)-gW/2 : X(i)-gW/2; };
+    const leftX =function(i){ return X(i)-gW/2; };
     const rightX=function(i){ return both? X(i) : X(i)-gW/2; };
     const dL=drawGrp(barL, YL, y0), dR=drawGrp(barR, YR||YL, y0R);
     cols.forEach(function(c,i){
       if(dL) dL(i, leftX(i));
       if(dR) dR(i, rightX(i));
-      // 单序列时标数值；同时有左右两组柱时只标左组，避免挤压
+      // 单序列时标数值（堆叠不标，否则压住分层）
       if(series.length===1 && step>=42){
         const e=barL[0]||barR[0];
         const Y=(barL.length? YL : (YR||YL)), base=(barL.length? y0 : y0R);
         const v=e? e.vals[i] : null;
-        if(v!==null && v!==undefined){
+        if(v!==null && v!==undefined && !e.stack){
           const yv=Y(v), ly=(v>=base? yv-8 : yv+16);
           g+=valLabel(X(i),ly,(Math.abs(v)>=100? v.toFixed(0) : v.toFixed(2)),e.color);
         }
       }
     });
   }
-
   // 折线（比率类；无金额时即全部）
   if(lineSet.length){
     const drawLine=function(e){
@@ -2220,6 +2286,16 @@ function paintSeries(host, cols, series, single, title, sub){
     series.forEach(function(e){
       t+='<div class="ctip-r"><i style="background:'+e.color+'"></i><span class="n">'+ESC(e.name)+'</span><span class="v">'+fmtVal(e,e.vals[i])+'</span></div>';
     });
+    const stkAll=series.filter(function(e){ return e.stack; });
+    if(stkAll.length>1){
+      let sum=0, any=false;
+      stkAll.forEach(function(e){
+        const v=e.vals[i];
+        if(v===null||v===undefined||isNaN(v)) return;
+        sum+=v; any=true;
+      });
+      if(any) t+='<div class="ctip-r"><i style="background:#94a3b8"></i><span class="n">合计</span><span class="v">'+z(sum).toFixed(2)+unitOf(stkAll[0].kind)+'</span></div>';
+    }
     tipEl.innerHTML=t;
     tipEl.classList.add('on');
 
