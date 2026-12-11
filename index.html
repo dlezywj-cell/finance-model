@@ -472,13 +472,14 @@ tr.active td.rowlink::after{color:var(--blue)}
   <ol>
     <li>报告期与利润表、资产负债表联动：同一只标的、同一组年份区间与报告期。分地区收入是<b>流量</b>，但只在定期报告中按累计口径披露（多数公司为半年报与年报），因此选到单季时会自动按对应时点列示，页脚注明。</li>
     <li><code>国内收入</code> / <code>海外收入</code> 取自「主营构成」中<b>按地区</b>分类的科目，按名称自动归并：含「境内 / 国内 / 中国 / 大陆 / 内销」归国内，含「境外 / 海外 / 国外 / 外销 / 出口 / 其他国家」归海外。同一期出现多个匹配项时（如「中国大陆」「港澳台」）会相加。</li>
-    <li>每一项都按 <b>金额 → YoY → 占比</b> 三行列示。<code>占比</code>＝该项收入 ÷ 该期主营收入合计（即主营构成里的合计口径，不是营业总收入），因此国内 + 海外通常接近 100%，未分类部分留在差额里。</li>
+    <li>每一项都按 <b>金额 → YoY → 占比</b> 三行列示，分地区的国内与海外另加一行<b>毛利率</b>。<code>占比</code>＝该项收入 ÷ 该期主营收入合计（即主营构成里的合计口径，不是营业总收入），因此国内 + 海外通常接近 100%，未分类部分留在差额里。</li>
+    <li><code>毛利率</code>＝(地区收入 − 地区成本) ÷ 地区收入，成本取主营构成里的 `MAIN_BUSINESS_COST` 按地区归并累加，与接口自带的 `GROSS_RPOFIT_RATIO` 实测一致。仅当该侧所有地区行都有成本时才计算，否则显示「—」；只有单一地区披露时另一侧没有毛利率。</li>
     <li>客户按<b>名次</b>列示：第一大客户到第五大客户各占三行（金额 / YoY / 占比），最后一行「前五大客户合计」是五者之和。占比＝该客户销售额 ÷ 营业总收入。第 6 位的「其余客户」是「合计 − 前五名」的轧差行，已排除，否则会把全体客户当成前五大。</li>
     <li><b>名次对齐不等于同一客户</b>：接口只给「第一名 / 第二名…」，不含客户名称，所以 YoY 是「今年第 N 大客户 vs 去年第 N 大客户」，客户换人时这个同比反映的是名次位置的规模变化，不是同一家的增减。上年同期该名次未披露则显示「—」。</li>
     <li><code>YoY</code>＝(本期 − 上年同期) ÷ |上年同期|，上年同期取同一月份的上一年（年报对年报、半年报对半年报）。上年同期无数据时显示「—」。</li>
     <li><b>客户集中度通常只在年报披露</b>，选半年报或单季、或公司本身不披露时，该节改为一行说明。</li>
     <li>并非所有公司都按境内/境外披露：部分公司按「东部 / 北部 / 南部片区」「环渤海 / 东北 / 珠三角」等大区列示，这类报表无法可靠归并，页面会在该节用一行说明写出它实际的口径，不会硬凑成国内与海外。</li>
-    <li><b>点击任意科目名即可绘图</b>，多选叠加（最多 6 个，再点取消，「清空作图」或 <kbd>Esc</kbd> 一次清完）：金额行画<b>柱状图</b>、YoY 行画<b>折线图</b>。</li>
+    <li><b>点击任意科目名即可绘图</b>，多选叠加（最多 6 个，再点取消，「清空作图」或 <kbd>Esc</kbd> 一次清完）：金额行与占比行画<b>柱状图</b>、YoY 行与毛利率行画<b>折线图</b>。</li>
     <li><b>占比一次全部带出并堆叠</b>：点任意一条占比（如「国内收入占比」），会自动把<b>同一节的全部占比</b>一起选中并画成<b>层状堆叠柱</b>——分地区是两个占比相加恰好 100%，客户是第一至第五大客户占比叠加（总高就是集中度）。再点其中任一条，整组一起取消。合计行的占比是五者之和的小计，不参与堆叠，点它只单独画一条。</li>
     <li>同选金额与占比时自动分左右轴（左轴亿元、右轴百分比），金额柱与堆叠柱并排不相压；悬停提示会额外给出堆叠的<b>合计</b>。</li>
     <li>数据源：东方财富 F10「主营构成」（<code>RPT_F10_FN_MAINOP</code>）与「客户与供应商」（<code>RPT_F10_BUSINESS_CUSTSUPP</code>），与利润表、资产负债表同源。</li>
@@ -1466,6 +1467,7 @@ function mkIndex(rows, keep){
 }
 function mkGeo(recs){
   let dom=null, ovs=null, total=null, other=[];
+  let domCost=0, ovsCost=0, domCostMiss=false, ovsCostMiss=false;
   (recs||[]).forEach(function(r){
     const t=bsNum(r.TOTAL_BUSINESS_INCOME);
     if(t!==null && total===null) total=t;
@@ -1479,10 +1481,20 @@ function mkGeo(recs){
       return;
     }
     if(v===null) return;
-    if(k==='dom') dom=(dom||0)+v; else ovs=(ovs||0)+v;
+    // 毛利率靠「收入 − 成本」自算（接口的 GROSS_RPOFIT_RATIO 与之一致），缺成本就置空
+    const cost=bsNum(r.MAIN_BUSINESS_COST);
+    if(k==='dom'){
+      dom=(dom||0)+v;
+      if(cost!==null) domCost+=cost; else domCostMiss=true;
+    }else{
+      ovs=(ovs||0)+v;
+      if(cost!==null) ovsCost+=cost; else ovsCostMiss=true;
+    }
   });
   if(dom===null && ovs===null) return other.length? {dom:null, ovs:null, total:total, other:other} : null;
-  return {dom:dom, ovs:ovs, total:total, other:other};
+  return {dom:dom, ovs:ovs, total:total, other:other,
+          domCost:domCostMiss? null : domCost,
+          ovsCost:ovsCostMiss? null : ovsCost};
 }
 // 客户：按名次（1–5）各留一条，第 6 位「其余客户」是「合计 − 前五名」的轧差行，必须排除
 function mkCust(recs){
@@ -1578,6 +1590,16 @@ function renderMK(){
   const totalV=arr(function(c,o){ return YI(o.g? o.g.total : null); });
   const domY=arr(function(c,o,p){ return yoyOf(gDom(o), gDom(p)); });
   const ovsY=arr(function(c,o,p){ return yoyOf(gOvs(o), gOvs(p)); });
+  // 分地区毛利率＝(地区收入 − 地区成本) ÷ 地区收入，单位 %；成本缺失时给「—」
+  const gMar=function(o,side){
+    const g=o.g; if(!g) return null;
+    const inc=(side==='dom'? g.dom : g.ovs);
+    const cost=(side==='dom'? g.domCost : g.ovsCost);
+    if(inc===null||!inc||cost===null||cost===undefined) return null;
+    return (inc-cost)/inc*100;
+  };
+  const domM=arr(function(c,o){ return gMar(o,'dom'); });
+  const ovsM=arr(function(c,o){ return gMar(o,'ovs'); });
 
   const custBase=arr(function(c,o){ return YI(o.cu? o.cu.base : null); });
   const rkAmt=function(o,r){
@@ -1619,8 +1641,8 @@ function renderMK(){
   const MKROWS=[];
   // 行分组配色：国内三行 / 海外三行 / 每个客户三行，各成一组
   const rowGroupOf=function(k){
-    if(k==='gm'||k==='gmy'||k==='gmp') return 'geo-dom';
-    if(k==='ov'||k==='ovy'||k==='ovp') return 'geo-ovs';
+    if(k==='gm'||k==='gmy'||k==='gmp'||k==='gmr') return 'geo-dom';
+    if(k==='ov'||k==='ovy'||k==='ovp'||k==='ovr') return 'geo-ovs';
     if(k==='ct'||k==='cty'||k==='ctp') return '';
     const m=/^c([1-5])/.exec(k);
     return m? ('c'+m[1]) : '';
@@ -1628,17 +1650,17 @@ function renderMK(){
   const mkRow=function(key, name, vals, kind, ind, cls, group){
     const cellCls=function(v){
       if(kind==='yoy') return (v===null||v===undefined||isNaN(v))? 'pv' : (v>0?'up':'down');
-      return kind==='pct'? 'pv' : '';
+      return (kind==='pct'||kind==='margin')? 'pv' : '';
     };
     const txt=function(v){
       if(kind==='yoy') return fmtY(v);
-      if(kind==='pct') return (v===null||v===undefined||isNaN(v))? '—' : fmtP(v);
+      if(kind==='pct'||kind==='margin') return (v===null||v===undefined||isNaN(v))? '—' : fmtP(v);
       return fmtA(v);
     };
     const rg=rowGroupOf(key);
     let trcls=cls||'';
     // 组内交替：金额行与占比行上色，中间的 YoY 行留白，三行一看就是一组
-    if(!cls && rg && kind!=='yoy'){
+    if(!cls && rg && (kind==='amt'||kind==='pct')){
       const g=(rg==='geo-dom')? 'g0' : (rg==='geo-ovs')? 'g1' : ('g'+(2+(+rg.slice(1)-1)));
       trcls='mkg '+g;   // 不能用 grp：那是利润表分组小标题的类（灰底加粗 + !important）
     }
@@ -1674,9 +1696,11 @@ function renderMK(){
     mkRow('gm', '国内收入', domV, 'amt');
     mkRow('gmy','国内收入 YoY', domY, 'yoy');
     mkRow('gmp','国内收入占比', pctOf(domV, totalV), 'pct', false, '', 'geo');
+    mkRow('gmr','国内毛利率', domM, 'margin');
     mkRow('ov', '海外收入', ovsV, 'amt');
     mkRow('ovy','海外收入 YoY', ovsY, 'yoy');
     mkRow('ovp','海外收入占比', pctOf(ovsV, totalV), 'pct', false, '', 'geo');
+    mkRow('ovr','海外毛利率', ovsM, 'margin');
   }else{
     gapRow(otherNames.length
       ? '该公司按「'+otherNames.join(' / ')+(otherMore?'…':'')+'」等口径披露地区收入，未按「境内 / 境外」拆分，无法归并为国内与海外'
@@ -2014,8 +2038,8 @@ function drawChartMK(noScroll){
       name:r.name, label:r.name, vals:r.vals,
       color:SUBJ_COLORS[i%SUBJ_COLORS.length],
       kind:r.kind,
-      // 金额与占比画柱、同比画线；占比与其它占比堆叠成一根柱
-      bar:(r.kind!=='yoy'),
+      // 金额与占比画柱、YoY 与毛利率画线；占比与其它占比堆叠成一根柱
+      bar:(r.kind==='amt'||r.kind==='pct'),
       stack:(r.kind==='pct')
     };
   });
